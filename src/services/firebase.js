@@ -28,8 +28,14 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || '',
 };
 
+import { isDemoModeActive } from '../demo/demoInterceptor';
+
 // Check if valid Firebase configuration has been provided
 export const isFirebaseConfigured = () => {
+  // If running in Demo Mode, completely isolate from Firebase
+  if (isDemoModeActive()) {
+    return false;
+  }
   return Boolean(
     firebaseConfig.apiKey &&
     firebaseConfig.projectId &&

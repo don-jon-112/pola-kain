@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { APP_VERSION, APP_BUILD_DATE, CHANGELOG_DATA } from '../config/version';
+import { enableDemoMode } from '../demo/demoInterceptor';
 
 export default function LoginView() {
   const { login } = useAuth();
@@ -233,6 +234,176 @@ export default function LoginView() {
               <ArrowRight size={18} />
             </button>
           </form>
+
+          {/* Interactive Demo Sandbox Panel */}
+          <div
+            style={{
+              marginTop: '24px',
+              padding: '16px',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '16px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Sparkles size={16} style={{ color: '#4f46e5' }} />
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b' }}>
+                  Akses Demo Interaktif (Sandbox)
+                </span>
+              </div>
+              <span
+                style={{
+                  background: '#dcfce7',
+                  color: '#15803d',
+                  fontSize: '0.675rem',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                }}
+              >
+                IndexedDB
+              </span>
+            </div>
+
+            <p style={{ fontSize: '0.775rem', color: '#64748b', margin: '0 0 12px 0', lineHeight: '1.4' }}>
+              Pilih peran di bawah ini untuk mencoba seluruh fitur. Data disimpan terisolasi di browser Anda (tidak mengubah Firebase):
+            </p>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await enableDemoMode();
+                    await login('owner', 'password123');
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+                style={{
+                  padding: '9px 10px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#4f46e5')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#cbd5e1')}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1e293b' }}>👑 Owner</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Akses Operasional Penuh</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await enableDemoMode();
+                    await login('superadmin', 'password123');
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+                style={{
+                  padding: '9px 10px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#4f46e5')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#cbd5e1')}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1e293b' }}>🛠️ Super Admin</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Kelola User & Hak Akses</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await enableDemoMode();
+                    await login('cust_smp', 'password123');
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+                style={{
+                  padding: '9px 10px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#4f46e5')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#cbd5e1')}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1e293b' }}>🏫 Customer (SMP)</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Buat Pesanan & Pantau</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setLoading(true);
+                  try {
+                    await enableDemoMode();
+                    await login('cust_sd', 'password123');
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}
+                disabled={loading}
+                style={{
+                  padding: '9px 10px',
+                  background: '#ffffff',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  transition: 'all 0.15s',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = '#4f46e5')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = '#cbd5e1')}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.8rem', color: '#1e293b' }}>🔒 First Login</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Tes Wajib Ganti Password</div>
+              </button>
+            </div>
+          </div>
 
           {/* Footer Version & Changelog Link */}
           <div

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Menu, User, ShieldCheck } from 'lucide-react';
+import { Menu, User, ShieldCheck, RotateCcw } from 'lucide-react';
+import { isDemoModeActive } from '../demo/demoInterceptor';
 
 export default function Navbar({ currentView, onToggleMobileMenu }) {
   const { user } = useAuth();
@@ -57,6 +58,33 @@ export default function Navbar({ currentView, onToggleMobileMenu }) {
       </div>
 
       <div className="navbar-actions">
+        {/* Reset Demo button for quick access */}
+        {isDemoModeActive() && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (window.confirm('Reset database demo ke data awal?')) {
+                await fetch('/api/system/reset', { method: 'POST' });
+                window.location.reload();
+              }
+            }}
+            className="btn btn-secondary btn-sm"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '0.75rem',
+              color: '#dc2626',
+              borderColor: '#fca5a5',
+              background: '#fef2f2',
+            }}
+            title="Reset seluruh data demo ke kondisi awal"
+          >
+            <RotateCcw size={13} />
+            <span className="hide-on-mobile">Reset Demo</span>
+          </button>
+        )}
+
         {/* Clean Production User Status Pill */}
         {user && (
           <div

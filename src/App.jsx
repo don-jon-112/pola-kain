@@ -19,6 +19,7 @@ import DeliveryView from './views/DeliveryView';
 import FinanceView from './views/FinanceView';
 import PayrollView from './views/PayrollView';
 import UsersView from './views/UsersView';
+import DemoBanner from './components/DemoBanner';
 
 function MainApp() {
   const { user, mustChangePassword } = useAuth();
@@ -35,7 +36,12 @@ function MainApp() {
 
   // If mandatory change password on first login is detected (Section 4 of Master Plan)
   if (mustChangePassword) {
-    return <ChangePasswordView />;
+    return (
+      <>
+        <DemoBanner />
+        <ChangePasswordView />
+      </>
+    );
   }
 
 
@@ -99,6 +105,7 @@ function MainApp() {
 
       {/* Main Content Area */}
       <div className="main-wrapper">
+        <DemoBanner />
         <Navbar
           currentView={currentView}
           onToggleMobileMenu={() => setMobileNavOpen((prev) => !prev)}

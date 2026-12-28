@@ -300,9 +300,13 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
         if (res.ok) {
           const data = await res.json();
           if (data?.order) savedOrder = data.order;
+        } else if (!db) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Pesanan gagal disimpan');
         }
       } catch (apiErr) {
-        // Backend offline, order aman di Firestore
+        // Tanpa Firestore tidak ada salinan lain, jadi kegagalan harus terlihat
+        if (!db) throw apiErr;
       }
 
       confetti({

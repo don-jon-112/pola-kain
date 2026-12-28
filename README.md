@@ -78,7 +78,7 @@ Sidebar berubah menjadi drawer, tersedia bilah navigasi bawah, dan modal tampil 
 |---|---|
 | Frontend | React 19, Vite 6, CSS kustom (`src/index.css`), Lucide Icons, canvas-confetti |
 | Backend | Node.js, Express 5, CORS |
-| Database | File JSON (`data/konveksi.db.json`) dan Cloud Firestore (opsional) |
+| Database | Supabase (PostgreSQL), atau file JSON + Cloud Firestore |
 | Keamanan password | bcryptjs |
 | Deploy frontend | Vercel (`vercel.json`) |
 
@@ -86,18 +86,19 @@ Navigasi antar halaman diatur dengan state React di `src/App.jsx`, tanpa library
 
 ## Arsitektur Data
 
-Aplikasi memakai dua sumber data yang **tidak saling tersinkron**:
+`VITE_DATA_BACKEND` menentukan sumber data.
+
+**`supabase`**: semua modul lewat API Express ke Postgres, dengan sesi login dan pembatasan peran di server. Lihat [panduan Supabase](docs/SUPABASE-SETUP.md).
+
+**Kosong** (default): dua sumber data yang **tidak saling tersinkron**.
 
 | Modul | Express + file JSON | Cloud Firestore |
 |---|:---:|:---:|
-| Login & ganti password | ✅ | ✅ (cadangan jika API tidak merespons) |
-| Pengguna & customer | ✅ | ✅ |
-| Master produk | ✅ | ✅ |
+| Login, pengguna, customer, produk | ✅ | ✅ |
 | Buat & lihat daftar pesanan | ✅ | ✅ |
-| Ubah status & pengiriman | ✅ | ❌ |
-| Dashboard, stok, keuangan, payroll | ✅ | ❌ |
+| Ubah status, pengiriman, dashboard, stok, keuangan, payroll | ✅ | ❌ |
 
-Jika Firebase dikonfigurasi, pesanan yang dibuat di Firestore tidak dikenal oleh server Express, sehingga status dan pengirimannya tidak bisa diproses. Untuk mencoba seluruh fitur secara konsisten, jalankan **tanpa** konfigurasi Firebase.
+Pada mode ini, pesanan yang dibuat di Firestore tidak dikenal oleh server Express. Untuk mencoba semua fitur tanpa Supabase, jalankan tanpa konfigurasi Firebase.
 
 ## Menjalankan Secara Lokal
 
@@ -117,6 +118,7 @@ Frontend berjalan di <http://localhost:3000> dan API di <http://localhost:5001>.
 | `npm run client` | Frontend saja |
 | `npm run build` | Build produksi ke folder `dist` |
 | `npm run preview` | Meninjau hasil build |
+| `npm run db:init` | Menyiapkan tabel dan akun awal Supabase |
 
 ### Akun demo
 
@@ -155,7 +157,7 @@ Skrip bantu di folder `scripts/` (membaca `.env` dan **bekerja langsung pada Fir
 
 ## Deploy
 
-`vercel.json` hanya men-deploy frontend statis (`dist`). Server Express **tidak ikut ter-deploy**, jadi di Vercel hanya modul yang mendukung Firestore yang berfungsi. Ubah status, pengiriman, dashboard, stok, keuangan, dan payroll membutuhkan server Express yang di-host terpisah (dengan penyesuaian URL API, karena frontend memanggil path relatif `/api`) atau dipindahkan ke Firestore.
+`vercel.json` men-deploy frontend (`dist`) dan API (`api/index.js`). API di Vercel hanya aktif jika `VITE_DATA_BACKEND=supabase`. Tanpa itu, di Vercel hanya modul yang mendukung Firestore yang berfungsi.
 
 ## API
 
@@ -196,8 +198,9 @@ pola-kain/
 
 Aplikasi ini **belum aman untuk data produksi**:
 
-- **API Express tidak memeriksa sesi atau peran.** Siapa pun yang bisa mengakses port API dapat membaca dan mengubah data, termasuk memanggil `/api/system/reset`. Pembatasan menu per peran hanya ada di frontend.
+- **Di mode file JSON, API Express tidak memeriksa sesi atau peran.** Siapa pun yang bisa mengakses port API dapat membaca dan mengubah data, termasuk memanggil `/api/system/reset`. Pada mode tersebut pembatasan per peran hanya ada di frontend. Mode Supabase memeriksanya di server.
 - **`firestore.rules` terbuka penuh** (`allow read, write: if true`), termasuk koleksi `users` yang berisi hash password. Perketat sebelum dipakai sungguhan; aturan berbasis `request.auth` memerlukan migrasi login ke Firebase Auth terlebih dahulu.
 - Sesi login hanya disimpan di `localStorage`.
 - Akun awal memakai password yang sama dan tertulis di dokumentasi ini.
+- Belum ada rate limit pada login.
 - Belum ada automated test.

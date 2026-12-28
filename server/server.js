@@ -1,7 +1,9 @@
+import './env.js';
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
-import { db } from './db.js';
+import { db, transaction, usePostgres } from './store.js';
+import { authenticate, createToken } from './auth.js';
 
 // Auto-reloaded with variant pricing & human status support
 const app = express();
@@ -9,6 +11,14 @@ const PORT = process.env.PORT || 5001;
 
 app.use(cors());
 app.use(express.json());
+
+// Di Vercel API hanya aktif untuk backend Supabase. Respons non-JSON membuat
+// frontend mode Firebase berperilaku sama seperti saat API tidak ada.
+app.use((req, res, next) => {
+  if (process.env.VERCEL && !usePostgres) return res.status(404).type('text').send('Not found');
+  next();
+});
+app.use('/api', transaction, authenticate);
 
 // Helper to generate IDs
 const generateId = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
@@ -26,7 +36,7 @@ app.post('/api/auth/login', async (req, res) => {
   const cleanPassword = password.trim();
 
   // Cari user berdasarkan username ATAU email
-  const user = db.find(
+  const user = await db.find(
     'users',
     (u) =>
       u.username.toLowerCase() === cleanIdentifier ||
@@ -49,7 +59,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (isPasswordValid) {
       try {
         const hashed = await bcrypt.hash(cleanPassword, 10);
-        db.update('users', user.id, { password: hashed });
+        await db.update('users', user.id, { password: hashed });
       } catch (err) {
         console.warn('Auto-hash password upgrade error:', err);
       }
@@ -67,11 +77,12 @@ app.post('/api/auth/login', async (req, res) => {
   // Find linked customer info if CUSTOMER role
   let customerInfo = null;
   if (user.role === 'CUSTOMER' && user.customer_id) {
-    customerInfo = db.find('customers', (c) => c.id === user.customer_id);
+    customerInfo = await db.find('customers', (c) => c.id === user.customer_id);
   }
 
   const { password: _, ...safeUser } = user;
   res.json({
+    token: createToken(await db.find('users', (u) => u.id === user.id)),
     user: safeUser,
     customer: customerInfo,
     must_change_password: Boolean(user.must_change_password),
@@ -80,6 +91,9 @@ app.post('/api/auth/login', async (req, res) => {
 
 app.post('/api/auth/change-password', async (req, res) => {
   const { userId, oldPassword, newPassword } = req.body;
+  if (req.user && req.user.id !== userId) {
+    return res.status(403).json({ error: 'Hanya bisa mengganti password akun sendiri' });
+  }
   if (!userId || !oldPassword || !newPassword) {
     return res.status(400).json({ error: 'Password lama dan password baru wajib diisi' });
   }
@@ -88,7 +102,7 @@ app.post('/api/auth/change-password', async (req, res) => {
     return res.status(400).json({ error: 'Password baru minimal 6 karakter' });
   }
 
-  const user = db.find('users', (u) => u.id === userId);
+  const user = await db.find('users', (u) => u.id === userId);
   if (!user) {
     return res.status(404).json({ error: 'User tidak ditemukan' });
   }
@@ -106,18 +120,18 @@ app.post('/api/auth/change-password', async (req, res) => {
   // Enkripsi password baru dengan bcrypt
   const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
 
-  const updated = db.update('users', userId, {
+  const updated = await db.update('users', userId, {
     password: hashedPassword,
     must_change_password: false,
     updated_at: new Date().toISOString(),
   });
 
   const { password: _, ...safeUser } = updated;
-  res.json({ message: 'Password berhasil diperbarui', user: safeUser });
+  res.json({ message: 'Password berhasil diperbarui', user: safeUser, token: createToken(updated) });
 });
 
-app.get('/api/users', (req, res) => {
-  const users = db.get('users').map(({ password, ...u }) => u);
+app.get('/api/users', async (req, res) => {
+  const users = (await db.get('users')).map(({ password, ...u }) => u);
   res.json(users);
 });
 
@@ -130,7 +144,7 @@ app.post('/api/users', async (req, res) => {
   const cleanUsername = username.trim().toLowerCase();
   const cleanEmail = email.trim().toLowerCase();
 
-  const existing = db.find(
+  const existing = await db.find(
     'users',
     (u) =>
       u.username.toLowerCase() === cleanUsername ||
@@ -157,7 +171,7 @@ app.post('/api/users', async (req, res) => {
     created_at: new Date().toISOString(),
   };
 
-  db.insert('users', newUser);
+  await db.insert('users', newUser);
   const { password: _, ...safeUser } = newUser;
   res.status(201).json({
     user: safeUser,
@@ -168,13 +182,13 @@ app.post('/api/users', async (req, res) => {
 
 app.put('/api/users/:id/reset-password', async (req, res) => {
   const { id } = req.params;
-  const user = db.find('users', (u) => u.id === id);
+  const user = await db.find('users', (u) => u.id === id);
   if (!user) return res.status(404).json({ error: 'User tidak ditemukan' });
 
   const tempPassword = req.body?.tempPassword || ('Reset' + Math.floor(1000 + Math.random() * 9000));
   const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
-  db.update('users', id, {
+  await db.update('users', id, {
     password: hashedPassword,
     must_change_password: true,
   });
@@ -192,12 +206,12 @@ app.put('/api/users/:id/set-password', async (req, res) => {
     return res.status(400).json({ error: 'Password baru minimal 6 karakter' });
   }
 
-  const user = db.find('users', (u) => u.id === id);
+  const user = await db.find('users', (u) => u.id === id);
   if (!user) return res.status(404).json({ error: 'User tidak ditemukan' });
 
   const hashedPassword = await bcrypt.hash(newPassword.trim(), 10);
 
-  db.update('users', id, {
+  await db.update('users', id, {
     password: hashedPassword,
     must_change_password: false,
     updated_at: new Date().toISOString(),
@@ -206,67 +220,68 @@ app.put('/api/users/:id/set-password', async (req, res) => {
   res.json({ message: 'Password berhasil diubah secara manual' });
 });
 
-app.put('/api/users/:id/toggle-active', (req, res) => {
+app.put('/api/users/:id/toggle-active', async (req, res) => {
   const { id } = req.params;
-  const user = db.find('users', (u) => u.id === id);
+  const user = await db.find('users', (u) => u.id === id);
   if (!user) return res.status(404).json({ error: 'User tidak ditemukan' });
 
-  const updated = db.update('users', id, { active: !user.active });
-  res.json(updated);
+  const { password: _, ...safeUser } = await db.update('users', id, { active: !user.active });
+  res.json(safeUser);
 });
 
-app.put('/api/users/:id/customer', (req, res) => {
+app.put('/api/users/:id/customer', async (req, res) => {
   const { id } = req.params;
   const { customer_id } = req.body;
-  const user = db.find('users', (u) => u.id === id);
+  const user = await db.find('users', (u) => u.id === id);
   if (!user) return res.status(404).json({ error: 'User tidak ditemukan' });
 
-  const updated = db.update('users', id, {
+  const updated = await db.update('users', id, {
     customer_id: customer_id || null,
     updated_at: new Date().toISOString(),
   });
-  res.json({ message: 'Lembaga customer berhasil diperbarui', user: updated });
+  const { password: _, ...safeUser } = updated;
+  res.json({ message: 'Lembaga customer berhasil diperbarui', user: safeUser });
 });
 
 // -----------------------------------------------------------------------------
 // CUSTOMERS
 // -----------------------------------------------------------------------------
-app.get('/api/customers', (req, res) => {
-  res.json(db.get('customers'));
+app.get('/api/customers', async (req, res) => {
+  res.json(await db.get('customers'));
 });
 
-app.post('/api/customers', (req, res) => {
-  const { name, pic, phone, email, address } = req.body;
-  if (!name || !phone) return res.status(400).json({ error: 'Nama instansi dan no telp wajib diisi' });
+app.post('/api/customers', async (req, res) => {
+  const { id, code: givenCode, name, pic, phone, email, address } = req.body;
+  if (!name || (!phone && !id)) return res.status(400).json({ error: 'Nama instansi dan no telp wajib diisi' });
 
-  const customers = db.get('customers');
-  const code = `CST-${String(customers.length + 1).padStart(3, '0')}`;
+  const customers = await db.get('customers');
+  const code = givenCode || `CST-${String(customers.length + 1).padStart(3, '0')}`;
   const newCustomer = {
-    id: generateId('cust'),
+    id: id || generateId('cust'),
     code,
     name,
     pic: pic || '-',
-    phone,
+    phone: phone || '',
     email: email || '',
     address: address || '',
     created_at: new Date().toISOString(),
   };
 
-  db.insert('customers', newCustomer);
+  await db.insert('customers', newCustomer);
   res.status(201).json(newCustomer);
 });
 
 // -----------------------------------------------------------------------------
 // PRODUCTS & SIZES
 // -----------------------------------------------------------------------------
-app.get('/api/products', (req, res) => {
+app.get('/api/products', async (req, res) => {
   const activeOnly = req.query.activeOnly === 'true';
-  let products = db.get('products');
+  let products = await db.get('products');
   if (activeOnly) {
     products = products.filter((p) => p.active);
   }
 
-  const allSizes = db.get('product_sizes');
+  const allSizes = await db.get('product_sizes');
   const result = products.map((prod) => ({
     ...prod,
     wage_per_piece: prod.wage_per_piece !== undefined ? Number(prod.wage_per_piece) : 10000,
@@ -282,7 +297,7 @@ app.get('/api/products', (req, res) => {
   res.json(result);
 });
 
-app.post('/api/products', (req, res) => {
+app.post('/api/products', async (req, res) => {
   const { code, name, description, category, has_size, price, wage_per_piece, sizes } = req.body;
   if (!name || price === undefined) {
     return res.status(400).json({ error: 'Nama produk dan harga wajib diisi' });
@@ -305,12 +320,12 @@ app.post('/api/products', (req, res) => {
     updated_at: new Date().toISOString(),
   };
 
-  db.insert('products', newProduct);
+  await db.insert('products', newProduct);
 
   // If has_size is true, insert sizes
   const createdSizes = [];
   if (has_size && Array.isArray(sizes) && sizes.length > 0) {
-    sizes.forEach((s, idx) => {
+    for (const [idx, s] of sizes.entries()) {
       const sizePrice = s.price !== undefined && s.price !== null && s.price !== '' ? Number(s.price) : Number(price);
       const sizeObj = {
         id: generateId('psz'),
@@ -321,22 +336,22 @@ app.post('/api/products', (req, res) => {
         sort_order: idx + 1,
         active: true,
       };
-      db.insert('product_sizes', sizeObj);
+      await db.insert('product_sizes', sizeObj);
       createdSizes.push(sizeObj);
-    });
+    }
   }
 
   res.status(201).json({ ...newProduct, sizes: createdSizes });
 });
 
-app.put('/api/products/:id', (req, res) => {
+app.put('/api/products/:id', async (req, res) => {
   const { id } = req.params;
   const { code, name, description, category, has_size, price, wage_per_piece, active, sizes } = req.body;
 
-  const product = db.find('products', (p) => p.id === id);
+  const product = await db.find('products', (p) => p.id === id);
   if (!product) return res.status(404).json({ error: 'Produk tidak ditemukan' });
 
-  const updatedProduct = db.update('products', id, {
+  const updatedProduct = await db.update('products', id, {
     ...(code !== undefined && { code }),
     ...(name !== undefined && { name }),
     ...(description !== undefined && { description }),
@@ -351,13 +366,13 @@ app.put('/api/products/:id', (req, res) => {
   // If sizes are provided, update sizes list
   if (has_size && Array.isArray(sizes)) {
     // Deactivate old sizes
-    const existingSizes = db.filter('product_sizes', (s) => s.product_id === id);
-    existingSizes.forEach((s) => db.delete('product_sizes', s.id));
+    const existingSizes = await db.filter('product_sizes', (s) => s.product_id === id);
+    for (const s of existingSizes) await db.delete('product_sizes', s.id);
 
     const baseProductPrice = price !== undefined ? Number(price) : Number(product.price);
-    sizes.forEach((s, idx) => {
+    for (const [idx, s] of sizes.entries()) {
       const sizePrice = s.price !== undefined && s.price !== null && s.price !== '' ? Number(s.price) : baseProductPrice;
-      db.insert('product_sizes', {
+      await db.insert('product_sizes', {
         id: generateId('psz'),
         product_id: id,
         size_code: s.size_code || String(s),
@@ -366,17 +381,17 @@ app.put('/api/products/:id', (req, res) => {
         sort_order: idx + 1,
         active: true,
       });
-    });
+    }
   }
 
-  const updatedSizes = db.filter('product_sizes', (s) => s.product_id === id && s.active);
+  const updatedSizes = await db.filter('product_sizes', (s) => s.product_id === id && s.active);
   res.json({ ...updatedProduct, sizes: updatedSizes });
 });
 
 // Permanent delete product
-app.delete('/api/products/:id', (req, res) => {
+app.delete('/api/products/:id', async (req, res) => {
   const { id } = req.params;
-  const deleted = db.delete('products', id);
+  const deleted = await db.delete('products', id);
   if (!deleted) return res.status(404).json({ error: 'Produk tidak ditemukan' });
   res.json({ message: 'Produk berhasil dihapus secara permanen', success: true });
 });
@@ -384,9 +399,10 @@ app.delete('/api/products/:id', (req, res) => {
 // -----------------------------------------------------------------------------
 // ORDERS & SNAPSHOTS (MASTER PLAN CORE REQUIREMENT)
 // -----------------------------------------------------------------------------
-app.get('/api/orders', (req, res) => {
-  const { customer_id, status } = req.query;
-  let orders = db.get('orders');
+app.get('/api/orders', async (req, res) => {
+  const { status } = req.query;
+  const customer_id = req.user?.role === 'CUSTOMER' ? req.user.customer_id || 'none' : req.query.customer_id;
+  let orders = await db.get('orders');
 
   if (customer_id) {
     orders = orders.filter((o) => o.customer_id === customer_id);
@@ -399,8 +415,8 @@ app.get('/api/orders', (req, res) => {
   // Sort newest first
   orders = [...orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  const allItems = db.get('order_items');
-  const allDeliveries = db.get('deliveries');
+  const allItems = await db.get('order_items');
+  const allDeliveries = await db.get('deliveries');
 
   const populated = orders.map((ord) => {
     const items = allItems
@@ -439,12 +455,13 @@ app.get('/api/orders', (req, res) => {
   res.json(populated);
 });
 
-app.get('/api/orders/:id', (req, res) => {
+app.get('/api/orders/:id', async (req, res) => {
   const { id } = req.params;
-  const order = db.find('orders', (o) => o.id === id);
-  if (!order) return res.status(404).json({ error: 'Order tidak ditemukan' });
+  const order = await db.find('orders', (o) => o.id === id);
+  const forbidden = req.user?.role === 'CUSTOMER' && order?.customer_id !== req.user.customer_id;
+  if (!order || forbidden) return res.status(404).json({ error: 'Order tidak ditemukan' });
 
-  const rawItems = db.filter('order_items', (it) => it.order_id === id);
+  const rawItems = await db.filter('order_items', (it) => it.order_id === id);
   const items = rawItems.map((it) => {
     const shipped = Number(it.shipped_quantity || 0);
     const qty = Number(it.quantity);
@@ -455,8 +472,8 @@ app.get('/api/orders/:id', (req, res) => {
     };
   });
 
-  const histories = db.filter('order_status_histories', (h) => h.order_id === id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  const deliveries = db.filter('deliveries', (d) => d.order_id === id).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const histories = (await db.filter('order_status_histories', (h) => h.order_id === id)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const deliveries = (await db.filter('deliveries', (d) => d.order_id === id)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   const totalOrderedPcs = items.reduce((sum, it) => sum + it.quantity, 0);
   const totalShippedPcs = items.reduce((sum, it) => sum + it.shipped_quantity, 0);
@@ -476,14 +493,19 @@ app.get('/api/orders/:id', (req, res) => {
   });
 });
 
-app.post('/api/orders', (req, res) => {
-  const { customer_id, items, customer_message, created_by } = req.body;
+app.post('/api/orders', async (req, res) => {
+  const { items } = req.body;
+  let { customer_id, customer_message, created_by } = req.body;
+  if (req.user?.role === 'CUSTOMER') {
+    customer_id = req.user.customer_id;
+    created_by = req.user.name;
+  }
 
   if (!customer_id || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Customer dan minimal satu item order wajib diisi' });
   }
 
-  const customer = db.find('customers', (c) => c.id === customer_id);
+  const customer = await db.find('customers', (c) => c.id === customer_id);
   if (!customer) {
     return res.status(404).json({ error: 'Customer tidak ditemukan' });
   }
@@ -508,8 +530,8 @@ app.post('/api/orders', (req, res) => {
   }
 
   // BUILD IMMUTABLE SNAPSHOT (Master plan section 17, 18, 43, 44)
-  const allProducts = db.get('products');
-  const allSizes = db.get('product_sizes');
+  const allProducts = await db.get('products');
+  const allSizes = await db.get('product_sizes');
   const orderItemsSnapshot = [];
   let totalOrderAmount = 0;
 
@@ -569,7 +591,7 @@ app.post('/api/orders', (req, res) => {
   }
 
   // Generate order number
-  const orderCount = db.get('orders').length + 1;
+  const orderCount = (await db.get('orders')).length + 1;
   const currentYear = new Date().getFullYear();
   const orderNumber = `ORD-${currentYear}-${String(orderCount).padStart(3, '0')}`;
 
@@ -588,10 +610,10 @@ app.post('/api/orders', (req, res) => {
     updated_at: new Date().toISOString(),
   };
 
-  db.insert('orders', newOrder);
+  await db.insert('orders', newOrder);
 
   // Insert snapshots
-  orderItemsSnapshot.forEach((oit) => db.insert('order_items', oit));
+  for (const oit of orderItemsSnapshot) await db.insert('order_items', oit);
 
   // Insert initial status history
   const initialHistory = {
@@ -602,7 +624,7 @@ app.post('/api/orders', (req, res) => {
     updated_by_name: customer.name,
     created_at: new Date().toISOString(),
   };
-  db.insert('order_status_histories', initialHistory);
+  await db.insert('order_status_histories', initialHistory);
 
   res.status(201).json({
     message: 'Pesanan berhasil dibuat!',
@@ -614,7 +636,7 @@ app.post('/api/orders', (req, res) => {
   });
 });
 
-app.put('/api/orders/:id/status', (req, res) => {
+app.put('/api/orders/:id/status', async (req, res) => {
   const { id } = req.params;
   const { status, notes, updated_by_name } = req.body;
 
@@ -623,10 +645,10 @@ app.put('/api/orders/:id/status', (req, res) => {
     return res.status(400).json({ error: `Status tidak valid. Pilihan: ${validStatuses.join(', ')}` });
   }
 
-  const order = db.find('orders', (o) => o.id === id);
+  const order = await db.find('orders', (o) => o.id === id);
   if (!order) return res.status(404).json({ error: 'Order tidak ditemukan' });
 
-  const updatedOrder = db.update('orders', id, {
+  const updatedOrder = await db.update('orders', id, {
     status,
     updated_at: new Date().toISOString(),
   });
@@ -640,10 +662,10 @@ app.put('/api/orders/:id/status', (req, res) => {
     updated_by_name: updated_by_name || 'Owner',
     created_at: new Date().toISOString(),
   };
-  db.insert('order_status_histories', historyEntry);
+  await db.insert('order_status_histories', historyEntry);
 
   // Auto create or update delivery if transitioning to READY or DELIVERING or COMPLETED
-  let delivery = db.find('deliveries', (d) => d.order_id === id);
+  let delivery = await db.find('deliveries', (d) => d.order_id === id);
   if (status === 'READY' && !delivery) {
     delivery = {
       id: generateId('dlv'),
@@ -661,11 +683,11 @@ app.put('/api/orders/:id/status', (req, res) => {
       created_at: new Date().toISOString(),
       delivered_at: null,
     };
-    db.insert('deliveries', delivery);
+    await db.insert('deliveries', delivery);
   } else if (status === 'DELIVERING' && delivery) {
-    db.update('deliveries', delivery.id, { status: 'DELIVERING' });
+    await db.update('deliveries', delivery.id, { status: 'DELIVERING' });
   } else if (status === 'COMPLETED' && delivery) {
-    db.update('deliveries', delivery.id, {
+    await db.update('deliveries', delivery.id, {
       status: 'DELIVERED',
       delivered_at: new Date().toISOString(),
     });
@@ -681,15 +703,16 @@ app.put('/api/orders/:id/status', (req, res) => {
 // -----------------------------------------------------------------------------
 // INVENTORY & STOCK MOVEMENTS
 // -----------------------------------------------------------------------------
-app.get('/api/inventory', (req, res) => {
-  const items = db.get('stock_items').map((it) => ({
+app.get('/api/inventory', async (req, res) => {
+  if (req.user?.role === 'CUSTOMER') return res.json([]);
+  const items = (await db.get('stock_items')).map((it) => ({
     ...it,
     is_low_stock: it.quantity <= it.min_stock,
   }));
   res.json(items);
 });
 
-app.post('/api/inventory', (req, res) => {
+app.post('/api/inventory', async (req, res) => {
   const { name, sku, category, quantity, unit, min_stock, location, cost_per_unit } = req.body;
   if (!name || quantity === undefined || !unit) {
     return res.status(400).json({ error: 'Nama, jumlah stok, dan satuan unit wajib diisi' });
@@ -710,11 +733,11 @@ app.post('/api/inventory', (req, res) => {
     created_at: new Date().toISOString(),
   };
 
-  db.insert('stock_items', newItem);
+  await db.insert('stock_items', newItem);
   res.status(201).json(newItem);
 });
 
-app.post('/api/inventory/movement', (req, res) => {
+app.post('/api/inventory/movement', async (req, res) => {
   const { stock_item_id, type, quantity_change, notes, reference_order_id, created_by, record_expense, supplier_name } = req.body;
 
   const validTypes = ['PURCHASE', 'PRODUCTION_USAGE', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'RETURN', 'OTHER'];
@@ -722,7 +745,7 @@ app.post('/api/inventory/movement', (req, res) => {
     return res.status(400).json({ error: 'Tipe movement stok tidak valid' });
   }
 
-  const stockItem = db.find('stock_items', (s) => s.id === stock_item_id);
+  const stockItem = await db.find('stock_items', (s) => s.id === stock_item_id);
   if (!stockItem) {
     return res.status(404).json({ error: 'Barang stok tidak ditemukan' });
   }
@@ -731,7 +754,7 @@ app.post('/api/inventory/movement', (req, res) => {
   const prevQty = stockItem.quantity;
   const newQty = Math.max(0, prevQty + delta);
 
-  db.update('stock_items', stock_item_id, { quantity: newQty });
+  await db.update('stock_items', stock_item_id, { quantity: newQty });
 
   const movement = {
     id: generateId('smv'),
@@ -746,12 +769,12 @@ app.post('/api/inventory/movement', (req, res) => {
     created_by: created_by || 'Owner',
     created_at: new Date().toISOString(),
   };
-  db.insert('stock_movements', movement);
+  await db.insert('stock_movements', movement);
 
   // If purchase and user checked "catat ke pengeluaran/expense"
   if (type === 'PURCHASE' && record_expense && stockItem.cost_per_unit) {
     const expenseTotal = Math.abs(delta) * stockItem.cost_per_unit;
-    db.insert('expenses', {
+    await db.insert('expenses', {
       id: generateId('exp'),
       date: new Date().toISOString().split('T')[0],
       category: 'Bahan Baku',
@@ -770,9 +793,9 @@ app.post('/api/inventory/movement', (req, res) => {
   });
 });
 
-app.get('/api/inventory/movements', (req, res) => {
+app.get('/api/inventory/movements', async (req, res) => {
   const { stock_item_id } = req.query;
-  let movements = db.get('stock_movements');
+  let movements = await db.get('stock_movements');
   if (stock_item_id) {
     movements = movements.filter((m) => m.stock_item_id === stock_item_id);
   }
@@ -783,19 +806,19 @@ app.get('/api/inventory/movements', (req, res) => {
 // -----------------------------------------------------------------------------
 // DELIVERIES
 // -----------------------------------------------------------------------------
-app.get('/api/deliveries', (req, res) => {
-  const deliveries = [...db.get('deliveries')].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+app.get('/api/deliveries', async (req, res) => {
+  const deliveries = [...(await db.get('deliveries'))].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   res.json(deliveries);
 });
 
-app.get('/api/deliveries/:id', (req, res) => {
+app.get('/api/deliveries/:id', async (req, res) => {
   const { id } = req.params;
-  const delivery = db.find('deliveries', (d) => d.id === id || d.delivery_number === id);
+  const delivery = await db.find('deliveries', (d) => d.id === id || d.delivery_number === id);
   if (!delivery) return res.status(404).json({ error: 'Faktur pengiriman tidak ditemukan' });
   res.json(delivery);
 });
 
-app.post('/api/deliveries', (req, res) => {
+app.post('/api/deliveries', async (req, res) => {
   const {
     order_id,
     delivery_date,
@@ -809,10 +832,10 @@ app.post('/api/deliveries', (req, res) => {
     created_by,
   } = req.body;
 
-  const order = db.find('orders', (o) => o.id === order_id);
+  const order = await db.find('orders', (o) => o.id === order_id);
   if (!order) return res.status(404).json({ error: 'Order tidak ditemukan' });
 
-  const allOrderItems = db.filter('order_items', (it) => it.order_id === order_id);
+  const allOrderItems = await db.filter('order_items', (it) => it.order_id === order_id);
   if (allOrderItems.length === 0) {
     return res.status(400).json({ error: 'Order tidak memiliki item produk' });
   }
@@ -858,7 +881,7 @@ app.post('/api/deliveries', (req, res) => {
       });
 
       // Update shipped_quantity on order_item
-      db.update('order_items', orderItem.id, {
+      await db.update('order_items', orderItem.id, {
         shipped_quantity: currentShipped + qtyToShip,
       });
     }
@@ -887,7 +910,7 @@ app.post('/api/deliveries', (req, res) => {
         total_price: itemDeliveryTotal,
       });
 
-      db.update('order_items', orderItem.id, {
+      await db.update('order_items', orderItem.id, {
         shipped_quantity: currentShipped + remaining,
       });
     }
@@ -898,7 +921,7 @@ app.post('/api/deliveries', (req, res) => {
   }
 
   // Generate delivery number
-  const deliveryCount = db.get('deliveries').length + 1;
+  const deliveryCount = (await db.get('deliveries')).length + 1;
   const currentYear = new Date().getFullYear();
   const deliveryNumber = `SJ-${currentYear}-${String(deliveryCount).padStart(3, '0')}`;
 
@@ -923,14 +946,14 @@ app.post('/api/deliveries', (req, res) => {
     delivered_at: null,
   };
 
-  db.insert('deliveries', newDelivery);
+  await db.insert('deliveries', newDelivery);
 
   // Check if entire PO is completely fulfilled
-  const refreshedItems = db.filter('order_items', (it) => it.order_id === order_id);
+  const refreshedItems = await db.filter('order_items', (it) => it.order_id === order_id);
   const isAllShipped = refreshedItems.every((it) => (it.shipped_quantity || 0) >= it.quantity);
   const nextStatus = isAllShipped ? 'COMPLETED' : 'PARTIALLY_DELIVERED';
 
-  const updatedOrder = db.update('orders', order.id, {
+  const updatedOrder = await db.update('orders', order.id, {
     status: nextStatus,
     updated_at: new Date().toISOString(),
   });
@@ -939,7 +962,7 @@ app.post('/api/deliveries', (req, res) => {
     ? `Pengiriman Terakhir (${deliveryNumber}): ${totalShippedPcs} pcs dikirim. Seluruh pesanan telah lengkap terkirim!`
     : `Pengiriman Bertahap (${deliveryNumber}): ${totalShippedPcs} pcs dikirim. Masih terdapat sisa pesanan.`;
 
-  db.insert('order_status_histories', {
+  await db.insert('order_status_histories', {
     id: generateId('osh'),
     order_id: order.id,
     status: nextStatus,
@@ -955,11 +978,11 @@ app.post('/api/deliveries', (req, res) => {
   });
 });
 
-app.put('/api/deliveries/:id/status', (req, res) => {
+app.put('/api/deliveries/:id/status', async (req, res) => {
   const { id } = req.params;
   const { status, notes } = req.body;
 
-  const delivery = db.find('deliveries', (d) => d.id === id);
+  const delivery = await db.find('deliveries', (d) => d.id === id);
   if (!delivery) return res.status(404).json({ error: 'Data pengiriman tidak ditemukan' });
 
   const updates = {
@@ -968,14 +991,14 @@ app.put('/api/deliveries/:id/status', (req, res) => {
     ...(status === 'DELIVERED' && { delivered_at: new Date().toISOString() }),
   };
 
-  const updatedDelivery = db.update('deliveries', id, updates);
+  const updatedDelivery = await db.update('deliveries', id, updates);
 
   // Sync to order: if all items shipped and delivery is delivered, mark order COMPLETED
   if (status === 'DELIVERED') {
-    const allOrderItems = db.filter('order_items', (it) => it.order_id === delivery.order_id);
+    const allOrderItems = await db.filter('order_items', (it) => it.order_id === delivery.order_id);
     const isAllShipped = allOrderItems.every((it) => (it.shipped_quantity || 0) >= it.quantity);
     if (isAllShipped) {
-      db.update('orders', delivery.order_id, { status: 'COMPLETED' });
+      await db.update('orders', delivery.order_id, { status: 'COMPLETED' });
     }
   }
 
@@ -985,12 +1008,12 @@ app.put('/api/deliveries/:id/status', (req, res) => {
 // -----------------------------------------------------------------------------
 // EXPENSES & FINANCE
 // -----------------------------------------------------------------------------
-app.get('/api/expenses', (req, res) => {
-  const expenses = [...db.get('expenses')].sort((a, b) => new Date(b.date) - new Date(a.date));
+app.get('/api/expenses', async (req, res) => {
+  const expenses = [...(await db.get('expenses'))].sort((a, b) => new Date(b.date) - new Date(a.date));
   res.json(expenses);
 });
 
-app.post('/api/expenses', (req, res) => {
+app.post('/api/expenses', async (req, res) => {
   const { date, category, title, vendor_or_payee, amount, notes } = req.body;
   if (!title || !amount || !category) {
     return res.status(400).json({ error: 'Kategori, judul dan nominal pengeluaran wajib diisi' });
@@ -1007,20 +1030,20 @@ app.post('/api/expenses', (req, res) => {
     created_at: new Date().toISOString(),
   };
 
-  db.insert('expenses', newExpense);
+  await db.insert('expenses', newExpense);
   res.status(201).json(newExpense);
 });
 
-app.delete('/api/expenses/:id', (req, res) => {
+app.delete('/api/expenses/:id', async (req, res) => {
   const { id } = req.params;
-  const deleted = db.delete('expenses', id);
+  const deleted = await db.delete('expenses', id);
   if (!deleted) return res.status(404).json({ error: 'Data pengeluaran tidak ditemukan' });
   res.json({ message: 'Pengeluaran berhasil dihapus' });
 });
 
-app.get('/api/finance/summary', (req, res) => {
-  const orders = db.get('orders');
-  const expenses = db.get('expenses');
+app.get('/api/finance/summary', async (req, res) => {
+  const orders = await db.get('orders');
+  const expenses = await db.get('expenses');
 
   // Completed or confirmed revenue
   const revenueOrders = orders.filter((o) => o.status === 'COMPLETED');
@@ -1053,17 +1076,17 @@ app.get('/api/finance/summary', (req, res) => {
 // -----------------------------------------------------------------------------
 // EMPLOYEES & PAYROLL
 // -----------------------------------------------------------------------------
-app.get('/api/employees', (req, res) => {
-  res.json(db.get('employees'));
+app.get('/api/employees', async (req, res) => {
+  res.json(await db.get('employees'));
 });
 
-app.post('/api/employees', (req, res) => {
+app.post('/api/employees', async (req, res) => {
   const { name, phone, position, salary_type, base_rate } = req.body;
   if (!name || !position || base_rate === undefined) {
     return res.status(400).json({ error: 'Nama, posisi, dan tarif gaji wajib diisi' });
   }
 
-  const employees = db.get('employees');
+  const employees = await db.get('employees');
   const code = `EMP-${String(employees.length + 1).padStart(3, '0')}`;
 
   const newEmp = {
@@ -1078,23 +1101,23 @@ app.post('/api/employees', (req, res) => {
     active: true,
   };
 
-  db.insert('employees', newEmp);
+  await db.insert('employees', newEmp);
   res.status(201).json(newEmp);
 });
 
-app.put('/api/employees/:id', (req, res) => {
+app.put('/api/employees/:id', async (req, res) => {
   const { id } = req.params;
-  const updated = db.update('employees', id, req.body);
+  const updated = await db.update('employees', id, req.body);
   if (!updated) return res.status(404).json({ error: 'Pegawai tidak ditemukan' });
   res.json(updated);
 });
 
-app.get('/api/payrolls', (req, res) => {
-  const payrolls = [...db.get('payrolls')].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+app.get('/api/payrolls', async (req, res) => {
+  const payrolls = [...(await db.get('payrolls'))].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   res.json(payrolls);
 });
 
-app.post('/api/payrolls', (req, res) => {
+app.post('/api/payrolls', async (req, res) => {
   const {
     employee_id,
     period,
@@ -1107,7 +1130,7 @@ app.post('/api/payrolls', (req, res) => {
     notes,
   } = req.body;
 
-  const employee = db.find('employees', (e) => e.id === employee_id);
+  const employee = await db.find('employees', (e) => e.id === employee_id);
   if (!employee) return res.status(404).json({ error: 'Pegawai tidak ditemukan' });
 
   const effectiveType = salary_type || employee.salary_type || 'PIECE_RATE';
@@ -1160,15 +1183,15 @@ app.post('/api/payrolls', (req, res) => {
     created_at: new Date().toISOString(),
   };
 
-  db.insert('payrolls', newPayroll);
+  await db.insert('payrolls', newPayroll);
   res.status(201).json(newPayroll);
 });
 
-app.put('/api/payrolls/:id/status', (req, res) => {
+app.put('/api/payrolls/:id/status', async (req, res) => {
   const { id } = req.params;
   const { status, payment_date } = req.body;
 
-  const payroll = db.find('payrolls', (p) => p.id === id);
+  const payroll = await db.find('payrolls', (p) => p.id === id);
   if (!payroll) return res.status(404).json({ error: 'Payroll tidak ditemukan' });
 
   const updates = {
@@ -1178,11 +1201,11 @@ app.put('/api/payrolls/:id/status', (req, res) => {
     }),
   };
 
-  const updated = db.update('payrolls', id, updates);
+  const updated = await db.update('payrolls', id, updates);
 
   // If marked PAID, auto-record expense in category 'Payroll'
   if (status === 'PAID') {
-    db.insert('expenses', {
+    await db.insert('expenses', {
       id: generateId('exp'),
       date: updates.payment_date,
       category: 'Payroll',
@@ -1200,11 +1223,12 @@ app.put('/api/payrolls/:id/status', (req, res) => {
 // -----------------------------------------------------------------------------
 // DASHBOARD STATS
 // -----------------------------------------------------------------------------
-app.get('/api/dashboard/stats', (req, res) => {
-  const orders = db.get('orders');
-  const stockItems = db.get('stock_items');
-  const expenses = db.get('expenses');
-  const deliveries = db.get('deliveries');
+app.get('/api/dashboard/stats', async (req, res) => {
+  const isCustomer = req.user?.role === 'CUSTOMER';
+  const orders = (await db.get('orders')).filter((o) => !isCustomer || o.customer_id === req.user.customer_id);
+  const stockItems = isCustomer ? [] : await db.get('stock_items');
+  const expenses = isCustomer ? [] : await db.get('expenses');
+  const deliveries = isCustomer ? [] : await db.get('deliveries');
 
   const counts = {
     REQUESTED: 0,
@@ -1246,11 +1270,23 @@ app.get('/api/dashboard/stats', (req, res) => {
 // -----------------------------------------------------------------------------
 // SYSTEM RESET
 // -----------------------------------------------------------------------------
-app.post('/api/system/reset', (req, res) => {
-  const data = db.reset();
+app.post('/api/system/reset', async (req, res) => {
+  if (usePostgres) return res.status(403).json({ error: 'Reset tidak tersedia pada database Supabase' });
+  const data = await db.reset();
   res.json({ message: 'Database berhasil di-reset ke data bawaan simulasi!', data });
 });
 
-app.listen(PORT, () => {
-  console.log(`Konveksi API Server running on http://localhost:${PORT}`);
+app.use((err, req, res, next) => {
+  if (err.code === '23505') return res.status(400).json({ error: 'Data sudah terdaftar' });
+  if (err.code === '23503' || err.code === '23514') return res.status(400).json({ error: 'Data tidak valid' });
+  console.error(err);
+  res.status(err.status || 500).json({ error: 'Terjadi kesalahan pada server' });
 });
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Konveksi API Server running on http://localhost:${PORT} (${usePostgres ? 'Supabase' : 'file JSON'})`);
+  });
+}
+
+export default app;

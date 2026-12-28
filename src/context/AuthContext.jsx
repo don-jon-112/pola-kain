@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { db, ensureDefaultAdminInFirestore } from '../services/firebase';
+import { db, ensureDefaultAdminInFirestore, useSupabase } from '../services/firebase';
 import { collection, getDocs, getDoc, query, where, doc, updateDoc } from 'firebase/firestore';
 import { verifyPassword, hashPassword, isHashed } from '../utils/crypto';
 
@@ -89,6 +89,9 @@ export function AuthProvider({ children }) {
         setMustChangePassword(Boolean(data.must_change_password));
         return data;
       } else {
+        if (useSupabase && res.status >= 500) {
+          throw new Error(data.error || 'Server tidak bisa dihubungi. Coba lagi.');
+        }
         if (res.status === 401) {
           throw new Error('Username atau password salah. Silakan periksa kembali.');
         }
@@ -99,6 +102,7 @@ export function AuthProvider({ children }) {
     } catch (apiErr) {
       // Jika pesan adalah kesalahan kredensial atau akun dinonaktifkan, teruskan ke UI
       if (
+        useSupabase ||
         apiErr.message.includes('Username atau password salah') ||
         apiErr.message.includes('dinonaktifkan') ||
         apiErr.message.includes('wajib diisi')

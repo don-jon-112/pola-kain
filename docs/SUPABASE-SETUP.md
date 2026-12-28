@@ -1,6 +1,11 @@
 # Panduan Setup Supabase (PostgreSQL)
 
-> **Status:** aplikasi saat ini **masih memakai Firebase** (dan file JSON untuk server Express). Belum ada kode yang membaca Supabase. Panduan ini menyiapkan project, tabel, dan env supaya siap dipakai saat integrasinya dibuat. Konfigurasi Firebase tidak perlu diubah.
+Aplikasi bisa memakai Supabase atau Firebase, ditentukan oleh satu variabel:
+
+| `VITE_DATA_BACKEND` | Data disimpan di |
+|---|---|
+| `supabase` | Postgres Supabase, lewat API server. Firebase tidak dipakai. |
+| kosong | Firebase dan file JSON, seperti sebelumnya. |
 
 ## 1. Project Supabase
 
@@ -35,38 +40,60 @@ Pilihan connection string:
 
 Salin string langsung dari dashboard, lalu ganti `[YOUR-PASSWORD]`. Jika password mengandung karakter seperti `@ : / # ?`, encode dulu (`@` menjadi `%40`, `#` menjadi `%23`).
 
-## 4. Isi env lokal
+## 4. Coba di komputer sendiri
 
-Isi file `.env` di root project (tidak ikut ter-commit). Jika belum ada, salin bagian Supabase dari `.env.example`.
+Isi file `.env` di root project (tidak ikut ter-commit):
 
 ```ini
+VITE_DATA_BACKEND=supabase
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 SUPABASE_SECRET_KEY=sb_secret_...
 DATABASE_URL=postgresql://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres
 ```
 
-**Penting:** semua variabel berawalan `VITE_` ikut masuk ke JavaScript yang bisa dilihat siapa saja. Jangan pernah memberi awalan `VITE_` pada secret key atau `DATABASE_URL`.
-
-## 5. Cek koneksi
-
-Jika `psql` terpasang:
+Lalu:
 
 ```bash
-psql "<DATABASE_URL>" -c "select count(*) from public.users;"
+npm install
+npm run db:init
+npm run dev
 ```
 
-Hasil `0` berarti koneksi dan tabel sudah benar. Tanpa `psql`, jalankan query yang sama di SQL Editor (ini hanya mengecek tabel, bukan connection string).
+`db:init` membuat tabel (jika belum ada) dan, bila tabel `users` kosong, membuat akun `superadmin` dan `owner`. **Password acaknya hanya ditampilkan sekali**, catat segera. Saat login pertama Anda diminta menggantinya.
 
-## 6. Vercel
+Buka <http://localhost:3000>, tambahkan produk, lalu cek tabel `products` di Table Editor Supabase.
 
-Belum perlu menambah apa pun selama aplikasi masih memakai Firebase. Saat integrasi Supabase dibuat:
+Untuk server sendiri, hanya `DATABASE_URL` yang wajib. `SUPABASE_SECRET_KEY` dipakai untuk menandatangani sesi login (atau isi `SESSION_SECRET` sendiri).
 
-- `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` ditambahkan di Project Settings → Environment Variables, lalu redeploy.
-- `SUPABASE_SECRET_KEY` dan `DATABASE_URL` ditambahkan di tempat server berjalan. `vercel.json` saat ini hanya men-deploy frontend.
+**Penting:** semua variabel berawalan `VITE_` bisa dilihat siapa saja di browser. Jangan memberi awalan `VITE_` pada secret key atau `DATABASE_URL`.
 
-## Yang belum termasuk
+## 5. Deploy ke Vercel
 
-- Integrasi di kode: `server/db.js` perlu diganti agar membaca dan menulis ke Postgres, dan akses Firestore langsung dari frontend perlu dipindahkan ke API.
-- Pemindahan data dari Firebase atau `data/konveksi.db.json`.
-- Autentikasi pada API Express. Ini harus ada sebelum server yang terhubung ke database asli dibuka ke internet.
+Di Project Settings → Environment Variables, untuk environment yang dituju (Production dan/atau Preview):
+
+| Variabel | Nilai |
+|---|---|
+| `VITE_DATA_BACKEND` | `supabase` |
+| `DATABASE_URL` | **Transaction pooler** (port 6543), disarankan untuk Vercel |
+| `SUPABASE_SECRET_KEY` | secret key |
+
+Redeploy setelah mengubah variabel. API berjalan sebagai Vercel Function (`api/index.js`).
+
+**Sebelum mengaktifkan di Production:** database Supabase masih kosong. Data yang sekarang ada di Firebase **tidak ikut pindah**. Menghapus `VITE_DATA_BACKEND` lalu redeploy mengembalikan aplikasi ke Firebase.
+
+## Hak akses (mode Supabase)
+
+Setiap permintaan API wajib membawa sesi login (berlaku 12 jam). Ganti atau reset password mengakhiri sesi lama.
+
+| Peran | Akses API |
+|---|---|
+| `CUSTOMER` | Produk (baca), pesanan milik sendiri, ganti password |
+| `OWNER` | Semua, kecuali mengelola akun |
+| `SUPER_ADMIN` | Semua |
+
+## Yang belum ada
+
+- Pemindahan data dari Firebase ke Supabase.
+- Pembatasan percobaan login (rate limit).
+- Verifikasi sertifikat database: koneksi terenkripsi, tetapi sertifikat hanya diverifikasi jika `DATABASE_CA` diisi.

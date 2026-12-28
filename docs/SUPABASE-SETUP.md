@@ -5,7 +5,24 @@ Aplikasi bisa memakai Supabase atau Firebase, ditentukan oleh satu variabel:
 | `VITE_DATA_BACKEND` | Data disimpan di |
 |---|---|
 | `supabase` | Postgres Supabase, lewat API server. Firebase tidak dipakai. |
+| `postgres` | Sama seperti `supabase`, untuk PostgreSQL lokal. |
 | kosong | Firebase dan file JSON, seperti sebelumnya. |
+
+## Lokal memakai PostgreSQL sendiri (pgAdmin)
+
+Supabase tidak diperlukan untuk pengembangan lokal.
+
+1. Di pgAdmin: klik kanan **Databases** → **Create** → **Database**, beri nama `polakain`.
+2. Isi `.env`:
+
+   ```ini
+   VITE_DATA_BACKEND=postgres
+   DATABASE_URL=postgresql://postgres:PASSWORD@localhost:5432/polakain
+   ```
+
+3. Jalankan `npm run db:init` (catat password akun yang muncul), lalu `npm run dev`.
+
+Langkah di bawah ini untuk Supabase (dipakai oleh Vercel).
 
 ## 1. Project Supabase
 

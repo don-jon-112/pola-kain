@@ -1,9 +1,9 @@
 // Penyimpanan data server: file JSON (default) atau Postgres/Supabase.
-// Postgres dipakai hanya jika VITE_DATA_BACKEND=supabase.
+// Postgres (lokal atau Supabase) dipakai jika VITE_DATA_BACKEND=postgres/supabase.
 import { AsyncLocalStorage } from 'async_hooks';
 import pg from 'pg';
 
-export const usePostgres = process.env.VITE_DATA_BACKEND === 'supabase';
+export const usePostgres = ['postgres', 'supabase'].includes(process.env.VITE_DATA_BACKEND);
 
 // NUMERIC -> number, DATE tetap string, TIMESTAMPTZ -> ISO string
 pg.types.setTypeParser(1700, Number);

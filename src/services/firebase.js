@@ -37,8 +37,8 @@ export const isFirebaseConfigured = () => {
   );
 };
 
-// VITE_DATA_BACKEND=supabase: semua data lewat API server, Firebase tidak dipakai.
-export const useSupabase = import.meta.env.VITE_DATA_BACKEND === 'supabase';
+// VITE_DATA_BACKEND=postgres/supabase: semua data lewat API server, Firebase tidak dipakai.
+export const useSupabase = ['postgres', 'supabase'].includes(import.meta.env.VITE_DATA_BACKEND);
 
 // Initialize Firebase only once
 let app = null;

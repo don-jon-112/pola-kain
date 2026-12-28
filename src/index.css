@@ -320,20 +320,6 @@ button, input, select, textarea {
   min-width: 0;
 }
 
-.mobile-menu-toggle {
-  display: none;
-  background: #f1f5f9;
-  border: 1px solid var(--border-color);
-  padding: 8px;
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  cursor: pointer;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
-}
-
 .page-title-group {
   min-width: 0;
 }
@@ -1261,10 +1247,6 @@ button, input, select, textarea {
 
 @media (max-width: 900px) {
   /* Show Mobile Menu Hamburger */
-  .mobile-menu-toggle {
-    display: flex;
-  }
-
   /* Transform Sidebar into Slide-out Drawer */
   .sidebar {
     position: fixed;
@@ -1545,6 +1527,62 @@ button, input, select, textarea {
   }
 }
 
+/* Tampilan HP: ringkas, tanpa geser ke samping */
+@media (max-width: 600px) {
+  .page-heading { display: none; }
+
+  .card { padding: 12px; }
+
+  .seg-tabs {
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px !important;
+    width: 100%;
+  }
+  .seg-tabs > .btn { justify-content: center; min-height: 40px; padding: 6px; }
+  .content-body .seg-tabs { padding: 0 !important; }
+  .main-wrapper > .seg-tabs { padding: 12px 12px 0 !important; }
+
+  .chip-row { flex-wrap: wrap !important; overflow: visible !important; }
+
+  .mobile-data-card { padding: 12px; gap: 8px; }
+  .mobile-data-card-header { padding-bottom: 8px; }
+  .mobile-data-card-grid { gap: 6px 12px; }
+  .mobile-data-card-actions { padding-top: 8px; gap: 6px; }
+  .mobile-data-card-actions .btn-icon { flex: 0 0 40px; }
+
+  .stat-icon-wrapper { display: none; }
+
+  /* Tabel jadi baris bertumpuk */
+  .table-stack, .table-stack tbody { display: block; }
+  .table-stack thead { display: none; }
+  .table-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .table-stack td { display: block; flex: 1 1 0; padding: 0; border: 0; }
+  .table-stack td:first-child, .table-stack td.wide { flex: 0 0 100%; }
+  .table-stack td:first-child { font-weight: 700; }
+  .table-stack td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .table-stack td[data-label=""] { flex: 0 0 auto; }
+}
+
+/* Cetak slip gaji: sembunyikan halaman di belakangnya */
+@media print {
+  body:has(.payslip-overlay) #root { display: none !important; }
+}
+
 /* Print Stylesheet for Bukti Pemesanan */
 @media print {
   body {
@@ -1552,11 +1590,7 @@ button, input, select, textarea {
     color: #000000 !important;
   }
 
-  .sidebar, .top-navbar, .mobile-bottom-nav, .no-print, .modal-footer, .btn, .mobile-menu-toggle {
-    display: none !important;
-  }
-
-  .main-wrapper, .content-body, .modal-overlay, .modal-content {
+  .sidebar, .top-navbar, .mobile-bottom-nav, .no-print, .modal-footer, .btn,  .main-wrapper, .content-body, .modal-overlay, .modal-content {
     position: static !important;
     inset: auto !important;
     width: 100% !important;

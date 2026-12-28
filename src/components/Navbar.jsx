@@ -1,8 +1,9 @@
 import React from 'react';
+import { hasProduction } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
-import { Menu, User, ShieldCheck } from 'lucide-react';
+import { User, ShieldCheck } from 'lucide-react';
 
-export default function Navbar({ currentView, onToggleMobileMenu }) {
+export default function Navbar({ currentView }) {
   const { user } = useAuth();
 
   const getTitle = () => {
@@ -16,11 +17,15 @@ export default function Navbar({ currentView, onToggleMobileMenu }) {
       case 'products':
         return { title: 'Master Produk', desc: 'Katalog seragam, variasi size, dan harga' };
       case 'inventory':
-        return { title: 'Inventori & Stok', desc: 'Stok kain, aksesoris, dan mutasi barang' };
+        return hasProduction
+          ? { title: 'Stok', desc: 'Bahan potong dan seragam jadi' }
+          : { title: 'Inventori & Stok', desc: 'Stok kain, aksesoris, dan mutasi barang' };
       case 'delivery':
         return { title: 'Pengiriman', desc: 'Pengantaran pesanan ke pemesan' };
       case 'finance':
         return { title: 'Keuangan & Laba', desc: 'Pendapatan, pengeluaran, dan profit' };
+      case 'production':
+        return { title: 'Produksi', desc: 'Status pengerjaan bahan potong per pekerja' };
       case 'payroll':
         return { title: 'Pegawai & Gaji', desc: 'Kelola pekerja workshop dan slip gaji' };
       case 'users':
@@ -41,15 +46,6 @@ export default function Navbar({ currentView, onToggleMobileMenu }) {
   return (
     <header className="top-navbar">
       <div className="navbar-left">
-        {/* Hamburger button visible on mobile */}
-        <button
-          className="mobile-menu-toggle"
-          onClick={onToggleMobileMenu}
-          aria-label="Buka Menu"
-        >
-          <Menu size={20} />
-        </button>
-
         <div className="page-title-group">
           <h1>{info.title}</h1>
           <p>{info.desc}</p>

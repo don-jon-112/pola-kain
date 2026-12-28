@@ -8,7 +8,8 @@
     "client": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "db:init": "node scripts/init-supabase.js"
+    "db:init": "node scripts/init-supabase.js",
+    "db:dummy": "node scripts/seed-dummy.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

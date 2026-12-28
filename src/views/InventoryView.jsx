@@ -9,8 +9,10 @@ import {
   CheckCircle,
   X,
   FileSpreadsheet,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api, Modal, row } from './ProductionView';
 
 export default function InventoryView() {
   const { user } = useAuth();
@@ -127,6 +129,29 @@ export default function InventoryView() {
     }
   };
 
+  const [editItem, setEditItem] = useState(null);
+  const [editError, setEditError] = useState('');
+
+  const openEdit = (item) => {
+    setEditError('');
+    setEditItem({ ...item });
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const { name, quantity, unit, min_stock, location, cost_per_unit } = editItem;
+      await api(`/api/inventory/${editItem.id}`, { name, quantity, unit, min_stock, location, cost_per_unit }, 'PUT');
+      setEditItem(null);
+      await fetchData();
+    } catch (err) {
+      setEditError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const openMovementDialog = (item, defaultType = 'PURCHASE') => {
     setSelectedItem(item);
     setMovementType(defaultType);
@@ -152,7 +177,7 @@ export default function InventoryView() {
             gap: '12px',
           }}
         >
-          <div>
+          <div className="page-heading">
             <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
               Inventori, Bahan Baku & Mutasi Stok
             </h2>
@@ -271,6 +296,14 @@ export default function InventoryView() {
                               <ArrowUpRight size={14} />
                               <span>Pakai</span>
                             </button>
+                            <button
+                              className="btn btn-secondary btn-sm btn-icon"
+                              title="Edit data"
+                              aria-label={`Edit ${it.name}`}
+                              onClick={() => openEdit(it)}
+                            >
+                              <Pencil size={14} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -342,6 +375,14 @@ export default function InventoryView() {
                       <ArrowUpRight size={14} />
                       <span className="desktop-text">Catat Pemakaian</span>
                       <span className="mobile-text">Pakai Stok</span>
+                    </button>
+                    <button
+                      className="btn btn-secondary btn-sm btn-icon"
+                      title="Edit data"
+                      aria-label={`Edit ${it.name}`}
+                      onClick={() => openEdit(it)}
+                    >
+                      <Pencil size={14} />
                     </button>
                   </div>
                 </div>
@@ -618,6 +659,47 @@ export default function InventoryView() {
       )}
 
       {/* Modal: Catat Mutasi Masuk/Keluar */}
+      {editItem && (
+        <Modal title="Edit Bahan Baku" submitLabel="Simpan" onClose={() => setEditItem(null)} onSubmit={saveEdit} error={editError} busy={submitting}>
+          <div style={row}>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Nama Bahan</label>
+              <input className="form-input" required value={editItem.name ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, name: e.target.value })} />
+            </div>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Satuan</label>
+              <input className="form-input" required value={editItem.unit ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, unit: e.target.value })} />
+            </div>
+          </div>
+          <div style={row}>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Jumlah Stok</label>
+              <input className="form-input" type="number" min="0" step="0.01" required value={editItem.quantity ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, quantity: e.target.value })} />
+            </div>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Batas Minimum</label>
+              <input className="form-input" type="number" min="0" step="0.01" required value={editItem.min_stock ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, min_stock: e.target.value })} />
+            </div>
+          </div>
+          <div style={row}>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Harga Satuan (Rp)</label>
+              <input className="form-input" type="number" min="0" step="0.01" required value={editItem.cost_per_unit ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, cost_per_unit: e.target.value })} />
+            </div>
+            <div className="form-group" style={{ flex: '1 1 160px' }}>
+              <label className="form-label">Lokasi</label>
+              <input className="form-input"  value={editItem.location ?? ''}
+                onChange={(e) => setEditItem({ ...editItem, location: e.target.value })} />
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {showMovementModal && selectedItem && (
         <div className="modal-overlay">
           <div className="modal-content">

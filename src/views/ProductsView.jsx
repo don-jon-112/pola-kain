@@ -27,6 +27,7 @@ export default function ProductsView() {
   const [category, setCategory] = useState('TK');
   const [description, setDescription] = useState('');
   const [singlePrice, setSinglePrice] = useState('');
+  const [wage, setWage] = useState(''); // upah jahit per pcs
   const [hasSize, setHasSize] = useState(true);
   const [sizesList, setSizesList] = useState([]);
   const [submitting, setSubmitting] = useState(false);
@@ -111,6 +112,7 @@ export default function ProductsView() {
     setCategory('TK');
     setDescription('');
     setSinglePrice('');
+    setWage('');
     setHasSize(true);
     setSizesList([]); // Default kosong tanpa ukuran bawaan
     setError('');
@@ -124,6 +126,7 @@ export default function ProductsView() {
     setCategory(prod.category || 'TK');
     setDescription(prod.description || '');
     setSinglePrice(prod.price ? String(prod.price) : '');
+    setWage(String(prod.wage_per_piece ?? ''));
     setHasSize(prod.has_size);
     const existingSizes = (prod.sizes || []).map((s) => ({
       size_code: s.size_code,
@@ -202,7 +205,7 @@ export default function ProductsView() {
         category,
         description: description.trim(),
         price: effectivePrice,
-        wage_per_piece: editingProduct?.wage_per_piece !== undefined ? Number(editingProduct.wage_per_piece) : 10000,
+        wage_per_piece: Number(wage),
         has_size: hasSize,
         sizes: parsedSizes,
         active: editingProduct?.active !== undefined ? editingProduct.active : true,
@@ -350,7 +353,7 @@ export default function ProductsView() {
             gap: '12px',
           }}
         >
-          <div>
+          <div className="page-heading">
             <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Master Katalog Produk & Ukuran</h2>
             <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
               Pengaturan harga dan varian ukuran seragam. Riwayat order sebelumnya tidak akan terpengaruh jika harga diubah.
@@ -708,6 +711,15 @@ export default function ProductsView() {
                 </div>
 
                 {/* If product has no size variant (Satu Ukuran), show simple price input */}
+                <div className="form-group">
+                  <label className="form-label">Upah Jahit per Pcs (Rp)</label>
+                  <input type="number" min="0" step="1" className="form-input" required value={wage}
+                    placeholder="Contoh: 9000" onChange={(e) => setWage(e.target.value)} />
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
+                    Dipakai untuk menghitung slip gaji pekerja di menu Produksi.
+                  </div>
+                </div>
+
                 {!hasSize && (
                   <div className="form-group">
                     <label className="form-label">Harga Jual ke Customer (Rp)</label>

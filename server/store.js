@@ -14,6 +14,7 @@ const TABLES = new Set([
   'users', 'customers', 'products', 'product_sizes', 'orders', 'order_items',
   'order_status_histories', 'deliveries', 'stock_items', 'stock_movements',
   'expenses', 'employees', 'payrolls',
+  'garment_stock', 'garment_movements', 'cuttings', 'work_orders', 'work_submissions', 'cash_advances',
 ]);
 
 const request = new AsyncLocalStorage();

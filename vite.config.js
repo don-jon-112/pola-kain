@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    host: true, // bisa dibuka dari HP di jaringan yang sama
     proxy: {
       '/api': {
         target: 'http://localhost:5001',

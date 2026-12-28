@@ -6,9 +6,10 @@ import {
   Package,
   Boxes,
   Menu,
-  DollarSign,
+  Factory,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { hasProduction } from '../services/firebase';
 
 export default function MobileBottomNav({ currentView, setCurrentView, onOpenMobileMenu }) {
   const { user } = useAuth();
@@ -70,13 +71,23 @@ export default function MobileBottomNav({ currentView, setCurrentView, onOpenMob
         <span className="bottom-nav-label">Pesanan</span>
       </button>
 
-      <button
-        className={`bottom-nav-item ${currentView === 'products' ? 'active' : ''}`}
-        onClick={() => setCurrentView('products')}
-      >
-        <Package size={20} />
-        <span className="bottom-nav-label">Produk</span>
-      </button>
+      {hasProduction ? (
+        <button
+          className={`bottom-nav-item ${currentView === 'production' ? 'active' : ''}`}
+          onClick={() => setCurrentView('production')}
+        >
+          <Factory size={20} />
+          <span className="bottom-nav-label">Produksi</span>
+        </button>
+      ) : (
+        <button
+          className={`bottom-nav-item ${currentView === 'products' ? 'active' : ''}`}
+          onClick={() => setCurrentView('products')}
+        >
+          <Package size={20} />
+          <span className="bottom-nav-label">Produk</span>
+        </button>
+      )}
 
       <button
         className={`bottom-nav-item ${currentView === 'inventory' ? 'active' : ''}`}

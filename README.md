@@ -61,7 +61,18 @@ Versi aplikasi: **1.2.0** · [Changelog](CHANGELOG.md) · [Master plan](konveksi
 - Mutasi stok: `PURCHASE`, `PRODUCTION_USAGE`, `ADJUSTMENT_IN`, `ADJUSTMENT_OUT`, `RETURN`, `OTHER`.
 - Pembelian bahan bisa sekaligus dicatat sebagai pengeluaran.
 
-### Keuangan & laba
+### Produksi (mode PostgreSQL / Supabase)
+Alur: tambah bahan potong → diambil pekerja → setoran → stok seragam jadi. Bahan baku kain belum dihubungkan ke produksi.
+
+- **Bahan potong** ditambahkan per produk dan ukuran di menu **Stok**.
+- **Ambil bahan**: satu pekerja bisa membawa beberapa jenis sekaligus. Upah per pcs dikunci saat diambil.
+- **Setoran** boleh sebagian. Owner mengisi jumlah diterima dan ditolak; yang ditolak tetap menjadi sisa.
+- Setiap setoran yang diterima **langsung membuat satu slip gaji** dan menambah stok seragam jadi.
+- **Pengiriman memotong stok seragam jadi** dan ditolak jika stoknya kurang. Isi stok yang sudah ada lewat ikon pensil di baris stok.
+
+Belum tersedia: akun untuk pekerja, pembatalan surat ambil, dan pengembalian potongan yang tidak dikerjakan.
+
+
 - Pendapatan dari pesanan selesai, potensi pendapatan dari pesanan berjalan, pengeluaran per kategori, dan estimasi laba (`pendapatan − pengeluaran`).
 
 ### Pegawai & gaji
@@ -170,6 +181,7 @@ Skrip bantu di folder `scripts/` (membaca `.env` dan **bekerja langsung pada Fir
 | Pengiriman | `/api/deliveries`, `PUT /api/deliveries/:id/status` |
 | Stok | `/api/inventory`, `/api/inventory/movement`, `/api/inventory/movements` |
 | Keuangan | `/api/expenses`, `GET /api/finance/summary` |
+| Produksi | `/api/production/stock`, `/cuttings`, `/work-orders`, `/submissions` |
 | Payroll | `/api/employees`, `/api/payrolls`, `PUT /api/payrolls/:id/status` |
 | Lainnya | `GET /api/dashboard/stats`, `POST /api/system/reset` |
 

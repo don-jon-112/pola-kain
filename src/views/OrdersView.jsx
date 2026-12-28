@@ -329,7 +329,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
             marginBottom: '16px',
           }}
         >
-          <div>
+          <div className="page-heading">
             <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
               {role === 'CUSTOMER' ? 'Daftar Pesanan Saya' : 'Manajemen Seluruh Pesanan & Produksi'}
             </h2>
@@ -394,7 +394,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           }}
         >
           {/* Status Tabs with smooth touch scrolling */}
-          <div
+          <div className="chip-row"
             style={{
               display: 'flex',
               gap: '6px',

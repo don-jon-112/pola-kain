@@ -14,11 +14,12 @@ import DashboardView from './views/DashboardView';
 import OrdersView from './views/OrdersView';
 import CustomerOrderRequestView from './views/CustomerOrderRequestView';
 import ProductsView from './views/ProductsView';
-import InventoryView from './views/InventoryView';
+import StockView from './views/StockView';
 import DeliveryView from './views/DeliveryView';
 import FinanceView from './views/FinanceView';
 import PayrollView from './views/PayrollView';
 import UsersView from './views/UsersView';
+import ProductionView from './views/ProductionView';
 
 function MainApp() {
   const { user, mustChangePassword } = useAuth();
@@ -101,7 +102,6 @@ function MainApp() {
       <div className="main-wrapper">
         <Navbar
           currentView={currentView}
-          onToggleMobileMenu={() => setMobileNavOpen((prev) => !prev)}
         />
 
         {currentView === 'dashboard' && (
@@ -133,7 +133,7 @@ function MainApp() {
 
         {currentView === 'products' && <ProductsView />}
 
-        {currentView === 'inventory' && <InventoryView />}
+        {currentView === 'inventory' && <StockView />}
 
         {currentView === 'delivery' && (
           <DeliveryView
@@ -144,6 +144,8 @@ function MainApp() {
         {currentView === 'finance' && <FinanceView />}
 
         {currentView === 'payroll' && <PayrollView />}
+
+        {currentView === 'production' && <ProductionView />}
 
         {currentView === 'users' && <UsersView />}
 

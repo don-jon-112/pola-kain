@@ -8,6 +8,7 @@ import {
   DollarSign,
   Users,
   UserCheck,
+  Factory,
   LogOut,
   Scissors,
   PlusCircle,
@@ -17,6 +18,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import ChangePasswordView from '../views/ChangePasswordView';
 import { APP_VERSION } from '../config/version';
+import { hasProduction } from '../services/firebase';
 
 export default function Sidebar({ currentView, setCurrentView, mobileOpen, setMobileOpen }) {
   const { user, logout } = useAuth();
@@ -118,8 +120,17 @@ export default function Sidebar({ currentView, setCurrentView, mobileOpen, setMo
                 onClick={() => handleNavClick('inventory')}
               >
                 <Boxes size={18} />
-                <span>Stok & Bahan Baku</span>
+                <span>{hasProduction ? 'Stok' : 'Stok & Bahan Baku'}</span>
               </button>
+              {hasProduction && (
+                <button
+                  className={`nav-item ${currentView === 'production' ? 'active' : ''}`}
+                  onClick={() => handleNavClick('production')}
+                >
+                  <Factory size={18} />
+                  <span>Produksi</span>
+                </button>
+              )}
               <button
                 className={`nav-item ${currentView === 'delivery' ? 'active' : ''}`}
                 onClick={() => handleNavClick('delivery')}

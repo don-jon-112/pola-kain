@@ -13,11 +13,11 @@ import {
   Package,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useOwnerName } from '../utils/useOwnerName';
+import PayslipModal from '../components/PayslipModal';
+import EmployeeDetail from '../components/EmployeeDetail';
 
 export default function PayrollView() {
   const { user } = useAuth();
-  const ownerName = useOwnerName();
   const [employees, setEmployees] = useState([]);
   const [payrolls, setPayrolls] = useState([]);
   const [products, setProducts] = useState([]);
@@ -28,6 +28,7 @@ export default function PayrollView() {
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [showPayrollModal, setShowPayrollModal] = useState(false);
   const [slipModal, setSlipModal] = useState(null);
+  const [detail, setDetail] = useState(null); // pekerja yang detailnya dibuka
 
   // New Employee Form
   const [empName, setEmpName] = useState('');
@@ -247,7 +248,7 @@ export default function PayrollView() {
             gap: '12px',
           }}
         >
-          <div>
+          <div className="page-heading">
             <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
               Pegawai Workshop & Penggajian (Payroll)
             </h2>
@@ -497,7 +498,9 @@ export default function PayrollView() {
                     {employees.map((emp) => (
                       <tr key={emp.id}>
                         <td>
-                          <div style={{ fontWeight: 700 }}>{emp.name}</div>
+                          <button type="button" className="btn btn-secondary btn-sm" style={{ fontWeight: 700 }} onClick={() => setDetail(emp)}>
+                            {emp.name}
+                          </button>
                           <div className="font-mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
                             {emp.employee_code}
                           </div>
@@ -564,6 +567,12 @@ export default function PayrollView() {
                         {emp.phone || '-'}
                       </span>
                     </div>
+                  </div>
+
+                  <div className="mobile-data-card-actions">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setDetail(emp)}>
+                      Lihat Detail
+                    </button>
                   </div>
                 </div>
               ))}
@@ -983,143 +992,8 @@ export default function PayrollView() {
         </div>
       )}
 
-      {/* Printable Slip Gaji Modal */}
-      {slipModal && (
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: '620px' }}>
-            <div className="modal-header no-print">
-              <div className="modal-title">Slip Gaji Karyawan</div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button className="btn btn-primary btn-sm" onClick={() => window.print()}>
-                  <Printer size={15} />
-                  <span>Cetak Slip</span>
-                </button>
-                <button className="btn btn-secondary btn-sm" onClick={() => setSlipModal(null)}>
-                  <X size={15} />
-                </button>
-              </div>
-            </div>
-
-            <div className="modal-body">
-              <div className="receipt-paper">
-                <div style={{ textAlign: 'center', borderBottom: '2px dashed #cbd5e1', paddingBottom: '16px', marginBottom: '16px' }}>
-                  <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#4f46e5' }}>POLAKAIN NUSANTARA</h3>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginTop: '4px' }}>
-                    SLIP GAJI KARYAWAN
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                    Periode: {slipModal.period}
-                  </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '18px', fontSize: '0.85rem' }}>
-                  <div>
-                    <div style={{ color: '#64748b' }}>Nama Pegawai:</div>
-                    <div style={{ fontWeight: 700, fontSize: '1rem' }}>{slipModal.employee_name}</div>
-                  </div>
-                  <div>
-                    <div style={{ color: '#64748b' }}>Posisi & Sistem:</div>
-                    <div style={{ fontWeight: 600 }}>
-                      {slipModal.position} • {slipModal.salary_type === 'PIECE_RATE' ? '🧵 Borongan' : slipModal.salary_type || 'Gaji Pokok'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* If Piece-Rate production items exist */}
-                {slipModal.production_items && slipModal.production_items.length > 0 && (
-                  <div style={{ marginBottom: '16px', background: '#f8fafc', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#1e293b', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Scissors size={14} color="#4f46e5" />
-                      <span>RINCIAN HASIL JAHIT / BORONGAN:</span>
-                    </div>
-                    <table className="table" style={{ fontSize: '0.8rem', marginBottom: '0', background: '#fff' }}>
-                      <thead>
-                        <tr style={{ background: '#f1f5f9' }}>
-                          <th>Produk</th>
-                          <th className="text-right">Qty</th>
-                          <th className="text-right">Upah/Pcs</th>
-                          <th className="text-right">Subtotal</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {slipModal.production_items.map((item, idx) => (
-                          <tr key={idx}>
-                            <td style={{ fontWeight: 600 }}>{item.product_name}</td>
-                            <td className="text-right font-mono">{item.quantity} pcs</td>
-                            <td className="text-right font-mono">Rp {Number(item.wage_per_piece).toLocaleString('id-ID')}</td>
-                            <td className="text-right font-mono" style={{ fontWeight: 700, color: '#4f46e5' }}>
-                              Rp {Number(item.subtotal).toLocaleString('id-ID')}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr style={{ background: '#f8fafc', fontWeight: 700 }}>
-                          <td>Total Output</td>
-                          <td className="text-right font-mono">{slipModal.total_pieces || 0} pcs</td>
-                          <td></td>
-                          <td className="text-right font-mono" style={{ color: '#4f46e5' }}>
-                            Rp {Number(slipModal.base_salary).toLocaleString('id-ID')}
-                          </td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                )}
-
-                <table className="table" style={{ marginBottom: '16px' }}>
-                  <tbody>
-                    <tr>
-                      <td>{slipModal.salary_type === 'PIECE_RATE' ? 'Total Upah Borongan Produk' : 'Gaji Pokok'}</td>
-                      <td className="text-right font-mono">Rp {Number(slipModal.base_salary).toLocaleString('id-ID')}</td>
-                    </tr>
-                    <tr>
-                      <td>Uang Lembur</td>
-                      <td className="text-right font-mono" style={{ color: '#059669' }}>+Rp {Number(slipModal.overtime || 0).toLocaleString('id-ID')}</td>
-                    </tr>
-                    <tr>
-                      <td>Bonus & Insentif</td>
-                      <td className="text-right font-mono" style={{ color: '#059669' }}>+Rp {Number(slipModal.bonus || 0).toLocaleString('id-ID')}</td>
-                    </tr>
-                    <tr>
-                      <td>Potongan / Kasbon</td>
-                      <td className="text-right font-mono" style={{ color: '#dc2626' }}>-Rp {Number(slipModal.deduction || 0).toLocaleString('id-ID')}</td>
-                    </tr>
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td style={{ fontWeight: 800 }}>TOTAL DITERIMA:</td>
-                      <td className="text-right font-mono" style={{ fontSize: '1.2rem', fontWeight: 800, color: '#4f46e5' }}>
-                        Rp {Number(slipModal.total_salary).toLocaleString('id-ID')}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
-
-                <div style={{ marginTop: '30px', display: 'grid', gridTemplateColumns: '1fr 1fr', textAlign: 'center', fontSize: '0.8rem' }}>
-                  <div>
-                    <div>Penerima,</div>
-                    <div style={{ height: '45px' }}></div>
-                    <div style={{ fontWeight: 700 }}>({slipModal.employee_name})</div>
-                  </div>
-                  <div>
-                    <div>Manajemen Konveksi,</div>
-                    <div style={{ height: '45px' }}></div>
-                    <div style={{ fontWeight: 700 }}>({ownerName})</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Owner / Pimpinan</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="modal-footer no-print">
-              <button className="btn btn-secondary" onClick={() => setSlipModal(null)}>
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {slipModal && <PayslipModal payroll={slipModal} onClose={() => setSlipModal(null)} />}
+      {detail && <EmployeeDetail employee={detail} payrolls={payrolls} onClose={() => setDetail(null)} />}
     </div>
   );
 }

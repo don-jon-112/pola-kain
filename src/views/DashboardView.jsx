@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { hasProduction } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
 import {
   ShoppingBag,
@@ -128,7 +129,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
   return (
     <div className="content-body">
       {/* Low Stock Alert Banner (for Owner/Admin) */}
-      {(role === 'OWNER' || role === 'SUPER_ADMIN') && lowStockItems.length > 0 && (
+      {!hasProduction && (role === 'OWNER' || role === 'SUPER_ADMIN') && lowStockItems.length > 0 && (
         <div className="alert-banner alert-warning">
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <AlertTriangle size={24} color="#d97706" />

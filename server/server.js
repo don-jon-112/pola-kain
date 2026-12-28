@@ -4,6 +4,7 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import { db, transaction, usePostgres } from './store.js';
 import { authenticate, createToken } from './auth.js';
+import { production, getStock, changeStock } from './production.js';
 
 // Auto-reloaded with variant pricing & human status support
 const app = express();
@@ -19,6 +20,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use('/api', transaction, authenticate);
+app.use('/api/production', production);
 
 // Helper to generate IDs
 const generateId = (prefix) => `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
@@ -737,6 +739,43 @@ app.post('/api/inventory', async (req, res) => {
   res.status(201).json(newItem);
 });
 
+// Edit manual; perubahan jumlah tetap tercatat di riwayat mutasi
+app.put('/api/inventory/:id', async (req, res) => {
+  const item = await db.find('stock_items', (s) => s.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Barang stok tidak ditemukan' });
+
+  const updates = {};
+  for (const key of ['name', 'unit', 'location']) {
+    if (req.body[key] !== undefined) updates[key] = String(req.body[key]).trim();
+  }
+  for (const key of ['quantity', 'min_stock', 'cost_per_unit']) {
+    if (req.body[key] === undefined) continue;
+    const value = Number(req.body[key]);
+    if (req.body[key] === '' || !(value >= 0)) return res.status(400).json({ error: 'Angka stok dan harga tidak boleh kosong atau negatif' });
+    updates[key] = value;
+  }
+  if (updates.name === '' || updates.unit === '') return res.status(400).json({ error: 'Nama dan satuan wajib diisi' });
+
+  const previous = Number(item.quantity);
+  const updated = await db.update('stock_items', item.id, updates);
+  const delta = Math.round(((updates.quantity ?? previous) - previous) * 100) / 100;
+  if (delta !== 0) {
+    await db.insert('stock_movements', {
+      id: generateId('smv'),
+      stock_item_id: item.id,
+      stock_item_name: updated.name,
+      type: delta > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT',
+      quantity_change: delta,
+      previous_quantity: previous,
+      new_quantity: updates.quantity,
+      notes: 'Edit manual',
+      created_by: req.user?.name || 'Owner',
+      created_at: new Date().toISOString(),
+    });
+  }
+  res.json(updated);
+});
+
 app.post('/api/inventory/movement', async (req, res) => {
   const { stock_item_id, type, quantity_change, notes, reference_order_id, created_by, record_expense, supplier_name } = req.body;
 
@@ -838,6 +877,27 @@ app.post('/api/deliveries', async (req, res) => {
   const allOrderItems = await db.filter('order_items', (it) => it.order_id === order_id);
   if (allOrderItems.length === 0) {
     return res.status(400).json({ error: 'Order tidak memiliki item produk' });
+  }
+
+  // Stok seragam jadi harus cukup sebelum ada data yang diubah
+  const wanted = Array.isArray(items) && items.length > 0
+    ? items.map((r) => ({ line: allOrderItems.find((it) => it.id === r.order_item_id), qty: Number(r.quantity_shipped || 0) }))
+    : allOrderItems.map((line) => ({ line, qty: Math.max(0, Number(line.quantity) - Number(line.shipped_quantity || 0)) }));
+  const needed = new Map();
+  for (const { line, qty } of wanted) {
+    if (!line || !(qty > 0)) continue;
+    const key = `${line.product_id}__${line.size_code || '-'}`;
+    needed.set(key, { line, qty: (needed.get(key)?.qty || 0) + qty });
+  }
+  const short = [];
+  for (const { line, qty } of needed.values()) {
+    const available = Number((await getStock(line.product_id, line.size_code))?.finished_qty || 0);
+    if (qty > available) {
+      short.push(`${line.product_name}${line.size_code ? ` ${line.size_name}` : ''} (perlu ${qty}, stok ${available})`);
+    }
+  }
+  if (short.length > 0) {
+    return res.status(400).json({ error: `Stok seragam jadi tidak cukup: ${short.join(', ')}` });
   }
 
   // Validate shipped items
@@ -947,6 +1007,10 @@ app.post('/api/deliveries', async (req, res) => {
   };
 
   await db.insert('deliveries', newDelivery);
+
+  for (const { line, qty } of needed.values()) {
+    await changeStock(line, { finished: -qty, type: 'DELIVERY', reference: deliveryNumber });
+  }
 
   // Check if entire PO is completely fulfilled
   const refreshedItems = await db.filter('order_items', (it) => it.order_id === order_id);
@@ -1279,8 +1343,8 @@ app.post('/api/system/reset', async (req, res) => {
 app.use((err, req, res, next) => {
   if (err.code === '23505') return res.status(400).json({ error: 'Data sudah terdaftar' });
   if (err.code === '23503' || err.code === '23514') return res.status(400).json({ error: 'Data tidak valid' });
-  console.error(err);
-  res.status(err.status || 500).json({ error: 'Terjadi kesalahan pada server' });
+  if (!err.expose) console.error(err);
+  res.status(err.status || 500).json({ error: err.expose ? err.message : 'Terjadi kesalahan pada server' });
 });
 
 if (!process.env.VERCEL) {

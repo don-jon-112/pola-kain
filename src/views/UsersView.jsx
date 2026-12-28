@@ -558,7 +558,7 @@ export default function UsersView() {
             gap: '12px',
           }}
         >
-          <div>
+          <div className="page-heading">
             <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
               Manajemen Pengguna & Hak Akses Akun
             </h2>

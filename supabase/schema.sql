@@ -190,6 +190,80 @@ create table if not exists public.payrolls (
   created_at       timestamptz not null default now()
 );
 
+-- Produksi: stok potongan dan seragam jadi per produk + ukuran
+create table if not exists public.garment_stock (
+  id           text primary key,          -- <product_id>__<size_code | ->
+  product_id   text not null,
+  product_name text not null,
+  size_code    text,
+  size_name    text,
+  cut_qty      integer not null default 0 check (cut_qty >= 0),
+  finished_qty integer not null default 0 check (finished_qty >= 0),
+  updated_at   timestamptz not null default now()
+);
+
+create table if not exists public.garment_movements (
+  id              text primary key,
+  stock_id        text not null references public.garment_stock (id) on delete cascade,
+  type            text not null check (type in ('CUTTING', 'TAKEN', 'SUBMITTED', 'DELIVERY', 'ADJUSTMENT')),
+  cut_change      integer not null default 0,
+  finished_change integer not null default 0,
+  reference       text,
+  notes           text,
+  created_at      timestamptz not null default now()
+);
+
+create table if not exists public.cuttings (
+  id              text primary key,
+  product_id      text not null,
+  product_name    text not null,
+  size_code       text,
+  size_name       text,
+  quantity        integer not null check (quantity > 0),
+  stock_item_id   text,
+  stock_item_name text,
+  material_used   numeric(14,2) not null,
+  unit            text,
+  notes           text,
+  created_at      timestamptz not null default now()
+);
+
+create table if not exists public.work_orders (
+  id            text primary key,
+  number        text not null unique,
+  employee_id   text not null,
+  employee_name text not null,
+  items         jsonb not null default '[]'::jsonb,
+  notes         text,
+  created_at    timestamptz not null default now()
+);
+
+create table if not exists public.work_submissions (
+  id                text primary key,
+  number            text not null unique,
+  work_order_id     text not null references public.work_orders (id),
+  work_order_number text,
+  employee_id       text not null,
+  employee_name     text not null,
+  items             jsonb not null default '[]'::jsonb,
+  payroll_id        text,
+  notes             text,
+  created_at        timestamptz not null default now()
+);
+
+-- Kasbon pekerja: amount positif = diberikan, negatif = dipotong dari setoran
+create table if not exists public.cash_advances (
+  id            text primary key,
+  employee_id   text not null,
+  employee_name text not null,
+  amount        numeric(14,2) not null,
+  reference     text,
+  payroll_id    text,
+  created_at    timestamptz not null default now()
+);
+alter table public.work_orders add column if not exists kasbon numeric(14,2) not null default 0;
+alter table public.payrolls add column if not exists kasbon_remaining numeric(14,2);
+
 create index if not exists users_customer_id_idx on public.users (customer_id);
 create index if not exists product_sizes_product_id_idx on public.product_sizes (product_id);
 create index if not exists orders_customer_id_idx on public.orders (customer_id);
@@ -214,5 +288,11 @@ alter table public.stock_movements        enable row level security;
 alter table public.expenses               enable row level security;
 alter table public.employees              enable row level security;
 alter table public.payrolls               enable row level security;
+alter table public.garment_stock          enable row level security;
+alter table public.garment_movements      enable row level security;
+alter table public.cuttings               enable row level security;
+alter table public.work_orders            enable row level security;
+alter table public.work_submissions       enable row level security;
+alter table public.cash_advances          enable row level security;
 
 commit;

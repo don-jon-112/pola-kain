@@ -114,16 +114,12 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
   }, [activeOrders]);
 
   const getHumanStatus = (status) => {
-    switch (status) {
-      case 'PARTIALLY_DELIVERED':
-        return { text: 'Terkirim Sebagian', cls: 'badge-warning' };
-      case 'COMPLETED':
-        return { text: 'Selesai', cls: 'badge-completed' };
-      case 'CANCELLED':
-        return { text: 'Dibatalkan', cls: 'badge-danger' };
-      default:
-        return { text: 'Aktif Diproses', cls: 'badge-production' };
-    }
+    const text =
+      status === 'PARTIALLY_DELIVERED' ? 'Dikirim Sebagian'
+        : status === 'COMPLETED' ? 'Selesai'
+          : status === 'CANCELLED' ? 'Dibatalkan'
+            : 'Belum Dikirim';
+    return { text, cls: `badge-${status}` };
   };
 
   if (loading) {
@@ -134,7 +130,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
   const recentOrders = orders.slice(0, 5);
 
   return (
-    <div className="content-body">
+    <div className="content-body dash">
       {/* Low Stock Alert Banner (for Owner/Admin) */}
       {!hasProduction && (role === 'OWNER' || role === 'SUPER_ADMIN') && lowStockItems.length > 0 && (
         <div className="alert-banner alert-warning">
@@ -158,7 +154,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
       {/* Customer Hero Banner */}
       {role === 'CUSTOMER' && (
         <div
-          className="grid-mobile-stack"
+          className="grid-mobile-stack dash-hero"
           style={{
             background: 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)',
             borderRadius: '16px',
@@ -198,7 +194,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
           <>
             <div className="stat-card" style={{ '--stat-accent': '#4f46e5', '--stat-bg': '#eef2ff' }}>
               <div>
-                <div className="stat-label">Total Pesanan Saya</div>
+                <div className="stat-label">Total Pesanan</div>
                 <div className="stat-value">{orders.length}</div>
                 <div className="stat-subtitle">Sepanjang masa</div>
               </div>
@@ -209,9 +205,9 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
             <div className="stat-card" style={{ '--stat-accent': '#f59e0b', '--stat-bg': '#fffbeb' }}>
               <div>
-                <div className="stat-label">Sedang Diproses</div>
+                <div className="stat-label">Belum Dikirim</div>
                 <div className="stat-value">
-                  {orders.filter((o) => ['REQUESTED', 'CONFIRMED', 'PRODUCTION'].includes(o.status)).length}
+                  {orders.filter((o) => ['REQUESTED', 'CONFIRMED', 'PRODUCTION', 'READY', 'DELIVERING'].includes(o.status)).length}
                 </div>
                 <div className="stat-subtitle">Dalam antrean & jahit</div>
               </div>
@@ -222,9 +218,9 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
             <div className="stat-card" style={{ '--stat-accent': '#0284c7', '--stat-bg': '#e0f2fe' }}>
               <div>
-                <div className="stat-label">Siap / Dikirim</div>
+                <div className="stat-label">Dikirim Sebagian</div>
                 <div className="stat-value">
-                  {orders.filter((o) => ['READY', 'DELIVERING'].includes(o.status)).length}
+                  {orders.filter((o) => o.status === 'PARTIALLY_DELIVERED').length}
                 </div>
                 <div className="stat-subtitle">Pengiriman ke lokasi</div>
               </div>
@@ -251,7 +247,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
             {/* OWNER & SUPER ADMIN STATS - Practical Konveksi Metrics */}
             <div className="stat-card" style={{ '--stat-accent': '#6366f1', '--stat-bg': '#eef2ff' }}>
               <div>
-                <div className="stat-label">Pesanan Aktif (PO)</div>
+                <div className="stat-label">Pesanan Aktif</div>
                 <div className="stat-value">{activeOrders.length}</div>
                 <div className="stat-subtitle">{totalActivePcs} pcs total dipesan</div>
               </div>
@@ -262,7 +258,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
             <div className="stat-card" style={{ '--stat-accent': '#f59e0b', '--stat-bg': '#fffbeb' }}>
               <div>
-                <div className="stat-label">Sisa Antrean Jahit / Kirim</div>
+                <div className="stat-label">Belum Dikirim</div>
                 <div className="stat-value" style={{ color: totalRemainingPcs > 0 ? '#d97706' : '#10b981' }}>
                   {totalRemainingPcs} <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>pcs</span>
                 </div>
@@ -275,7 +271,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
             <div className="stat-card" style={{ '--stat-accent': '#10b981', '--stat-bg': '#ecfdf5' }}>
               <div>
-                <div className="stat-label">Total Omset Selesai</div>
+                <div className="stat-label">Omset Selesai</div>
                 <div className="stat-value" style={{ fontSize: '1.35rem' }}>
                   Rp {(stats?.completedRevenue || 0).toLocaleString('id-ID')}
                 </div>
@@ -288,7 +284,7 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
             <div className="stat-card" style={{ '--stat-accent': '#0284c7', '--stat-bg': '#e0f2fe' }}>
               <div>
-                <div className="stat-label">Estimasi Profit Bersih</div>
+                <div className="stat-label">Perkiraan Untung</div>
                 <div className="stat-value" style={{ fontSize: '1.35rem', color: (stats?.estimatedProfit || 0) >= 0 ? '#059669' : '#dc2626' }}>
                   Rp {(stats?.estimatedProfit || 0).toLocaleString('id-ID')}
                 </div>
@@ -304,12 +300,13 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
       {/* Ringkasan Antrean Produksi Aktif per Seragam (Owner / Admin) */}
       {(role === 'OWNER' || role === 'SUPER_ADMIN') && (
-        <div className="card" style={{ marginBottom: '24px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="card dash-queue" style={{ marginBottom: '24px' }}>
+          <div className="dash-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
             <div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Layers size={18} color="#4f46e5" />
-                Antrean Produksi & Sisa Kirim Seragam (WIP)
+                <span className="desktop-text">Antrean Produksi & Sisa Kirim Seragam (WIP)</span>
+                <span className="mobile-text">Sisa per Barang</span>
               </h3>
               <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
                 Ringkasan produk yang sedang aktif dikerjakan dan belum selesai dikirim ke customer
@@ -326,12 +323,13 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
               Tidak ada antrean seragam aktif saat ini. Semua pesanan telah selesai dikirim.
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+            <div className="dash-queue-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
               {topProducts.map((p) => {
                 const percent = p.total_ordered > 0 ? Math.round((p.total_shipped / p.total_ordered) * 100) : 0;
                 return (
                   <div
                     key={p.product_name}
+                    className="dash-queue-item"
                     style={{
                       background: '#f8fafc',
                       border: '1px solid #e2e8f0',
@@ -358,16 +356,16 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          Sisa: {p.total_remaining} pcs
+                          Sisa {p.total_remaining} pcs
                         </span>
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '12px' }}>
+                      <div className="dash-queue-meta" style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '12px' }}>
                         {p.category} &bull; Tersebar di {p.orders_count} PO Aktif
                       </div>
                     </div>
 
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '4px' }}>
+                      <div className="dash-queue-meta" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#64748b', marginBottom: '4px' }}>
                         <span>Terkirim: {p.total_shipped} / {p.total_ordered} pcs</span>
                         <span style={{ fontWeight: 700, color: '#334155' }}>{percent}%</span>
                       </div>
@@ -393,17 +391,17 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
       {/* Recent Orders Table */}
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+        <div className="dash-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-              {role === 'CUSTOMER' ? 'Pesanan Terakhir Saya' : 'Pesanan Terbaru Masuk'}
+              {role === 'CUSTOMER' ? 'Pesanan Terakhir Saya' : 'Pesanan Terbaru'}
             </h3>
             <p style={{ fontSize: '0.8rem', color: '#64748b' }}>
               Daftar transaksi pesanan seragam terkini
             </p>
           </div>
           <button className="btn btn-secondary btn-sm" onClick={() => onNavigate('orders')}>
-            Lihat Semua Pesanan
+            Lihat Semua
           </button>
         </div>
 
@@ -494,62 +492,21 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
               Belum ada pesanan yang tercatat.
             </div>
           ) : (
-            recentOrders.map((ord) => (
-              <div key={ord.id} className="mobile-data-card">
-                <div className="mobile-data-card-header">
-                  <div>
-                    <div className="mobile-data-card-code">{ord.order_number}</div>
-                    <div className="mobile-data-card-title">{ord.customer_name}</div>
-                    <div className="mobile-data-card-sub">{ord.items?.length || 0} item varian seragam</div>
-                  </div>
-                  {(() => {
-                    const st = getHumanStatus(ord.status);
-                    return (
-                      <span className={`badge ${st.cls}`}>
-                        <span className="badge-dot"></span>
-                        {st.text}
-                      </span>
-                    );
-                  })()}
-                </div>
-
-                <div className="mobile-data-card-grid">
-                  <div className="mobile-data-card-field">
-                    <span className="mobile-data-card-label">Tanggal Order</span>
-                    <span className="mobile-data-card-val" style={{ fontSize: '0.825rem' }}>
-                      {new Date(ord.created_at).toLocaleDateString('id-ID', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                  <div className="mobile-data-card-field">
-                    <span className="mobile-data-card-label">Total Nilai PO</span>
-                    <span className="mobile-data-card-val font-mono" style={{ color: '#4f46e5' }}>
-                      Rp {Number(ord.total_amount).toLocaleString('id-ID')}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mobile-data-card-actions">
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => onViewOrder(ord)}
-                  >
-                    <Eye size={15} />
-                    <span>Lihat Detail</span>
-                  </button>
-                  <button
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => onViewReceipt(ord)}
-                  >
-                    <FileText size={15} />
-                    <span>Bukti PO</span>
-                  </button>
-                </div>
-              </div>
-            ))
+            recentOrders.map((ord) => {
+              const st = getHumanStatus(ord.status);
+              return (
+                <button type="button" key={ord.id} className="dash-order" onClick={() => onViewOrder(ord)}>
+                  <span className="dash-order-main">
+                    <b>{role === 'CUSTOMER' ? ord.order_number : ord.customer_name}</b>
+                    <small>
+                      {new Date(ord.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
+                      {' · '}Rp {Number(ord.total_amount).toLocaleString('id-ID')}
+                    </small>
+                  </span>
+                  <span className={`badge ${st.cls}`}>{st.text}</span>
+                </button>
+              );
+            })
           )}
         </div>
       </div>

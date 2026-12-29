@@ -1590,6 +1590,22 @@ button, input, select, textarea {
 
   .stat-icon-wrapper { display: none; }
 
+  /* Dashboard ringkas: angka, sisa kirim, pesanan terbaru */
+  .dash .stats-grid { gap: 8px; margin-bottom: 12px; }
+  .dash .stat-card { padding: 10px 12px; }
+  .dash .stat-subtitle { display: none; }
+  .dash .stat-value, .dash .stat-value span { font-size: 1.15rem !important; }
+  .dash .card { margin-bottom: 12px !important; }
+  .dash-hero { padding: 14px !important; margin-bottom: 12px !important; }
+  .dash-hero p { display: none; }
+  .dash-hero .btn { width: 100% !important; min-height: 42px; }
+  .dash-head { margin-bottom: 8px !important; flex-wrap: nowrap !important; }
+  .dash-head p, .dash-queue .dash-head .btn { display: none; }
+  .dash-head h3 { font-size: 0.95rem !important; }
+  .dash-queue-list { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .dash-queue-item { background: none !important; border: 0 !important; padding: 0 !important; }
+  .dash-queue-meta { display: none !important; }
+
   /* Tabel jadi baris bertumpuk */
   .table-stack, .table-stack tbody { display: block; }
   .table-stack thead { display: none; }
@@ -1648,6 +1664,14 @@ button, input, select, textarea {
 .order-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .order-card-actions .btn { flex: 1; min-height: 40px; }
 .order-card-actions .order-card-ship { flex-basis: 100%; }
+
+/* Baris pesanan di Dashboard (HP dan tablet) */
+.dash-order { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 52px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--border-color); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.dash-order:last-child { border-bottom: 0; }
+.dash-order-main { display: flex; flex-direction: column; min-width: 0; }
+.dash-order-main b { font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-order-main small { font-size: 0.75rem; color: var(--text-secondary); }
+.dash-order .badge { flex-shrink: 0; }
 
 /* Cetak slip gaji: sembunyikan halaman di belakangnya */
 @media print {

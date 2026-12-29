@@ -1606,6 +1606,15 @@ button, input, select, textarea {
   .dash-queue-item { background: none !important; border: 0 !important; padding: 0 !important; }
   .dash-queue-meta { display: none !important; }
 
+  /* Keuangan: laba di atas, rincian ringkas */
+  .fin .fin-profit { grid-column: 1 / -1; order: -1; }
+  .fin .stat-card:last-child { grid-column: 1 / -1; }
+  .fin .fin-profit .stat-value { font-size: 1.6rem !important; }
+  .fin-cats { grid-template-columns: 1fr !important; gap: 10px !important; }
+  .fin-cat { background: none !important; border: 0 !important; padding: 0 !important; }
+  .fin-cat-total { font-size: 0.9rem !important; margin-top: 0 !important; }
+  .fin-add { width: 100%; min-height: 42px; }
+
   /* Tabel jadi baris bertumpuk */
   .table-stack, .table-stack tbody { display: block; }
   .table-stack thead { display: none; }
@@ -1672,6 +1681,13 @@ button, input, select, textarea {
 .dash-order-main b { font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-order-main small { font-size: 0.75rem; color: var(--text-secondary); }
 .dash-order .badge { flex-shrink: 0; }
+
+/* Baris pengeluaran di Keuangan (HP dan tablet) */
+.fin-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+.fin-row:last-child { border-bottom: 0; }
+.fin-row .dash-order-main { flex: 1; }
+.fin-amount { font-size: 0.85rem; font-weight: 700; color: #b91c1c; white-space: nowrap; }
+.fin-row .btn-icon { flex: 0 0 36px; min-height: 36px; }
 
 /* Cetak slip gaji: sembunyikan halaman di belakangnya */
 @media print {

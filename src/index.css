@@ -1531,6 +1531,17 @@ button, input, select, textarea {
 @media (max-width: 600px) {
   .page-heading { display: none; }
 
+  /* Judul halaman tidak boleh terpotong: nama pengguna yang dipendekkan */
+  .navbar-left { flex-shrink: 0; }
+  .navbar-actions { min-width: 0; flex-shrink: 1; }
+  .navbar-actions > div { min-width: 0; }
+  .navbar-user { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  .stock-add { width: 100%; min-height: 42px; }
+  .orders-actions { width: 100%; }
+  .orders-actions .btn:not(.btn-icon) { flex: 1; min-height: 42px; }
+  .orders-actions .btn-icon { flex: 0 0 42px; }
+
   .product-add { width: 100%; min-height: 42px; }
   .category-filter { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px !important; margin-bottom: 12px !important; }
   .category-filter .btn { justify-content: center; border-radius: var(--radius-md) !important; }
@@ -1617,6 +1628,23 @@ button, input, select, textarea {
 .product-card-actions .btn { min-height: 40px; }
 .product-card-actions .btn:not(.btn-icon) { flex: 1; }
 .product-card-actions .btn-icon { width: 44px; flex: 0 0 44px; }
+
+/* Kartu pesanan (HP dan tablet) */
+.orders-actions { display: flex; gap: 8px; }
+.order-card { border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-card); }
+.order-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.order-card-items { list-style: none; background: #f8fafc; border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.8rem; }
+.order-card-items li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.order-card-items b { white-space: nowrap; }
+.order-card-more { color: var(--text-secondary); }
+.order-card-bar { height: 6px; border-radius: 3px; background: var(--border-color); overflow: hidden; }
+.order-card-bar span { display: block; height: 100%; background: var(--success); }
+.order-card-progress { font-size: 0.775rem; color: var(--text-secondary); margin-top: 4px; }
+.order-card-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.775rem; color: var(--text-secondary); }
+.order-card-total b { font-size: 0.95rem; color: var(--primary); }
+.order-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.order-card-actions .btn { flex: 1; min-height: 40px; }
+.order-card-actions .order-card-ship { flex-basis: 100%; }
 
 /* Cetak slip gaji: sembunyikan halaman di belakangnya */
 @media print {

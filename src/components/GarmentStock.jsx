@@ -75,7 +75,7 @@ export default function GarmentStock() {
               placeholder="Cari seragam (min. 3 huruf)" aria-label="Cari stok" />
             {query.length > 0 && query.length < 3 && <div className="form-help">Ketik minimal 3 huruf.</div>}
           </div>
-          <button className="btn btn-primary btn-sm" onClick={() => open(setForm, emptyForm)}>
+          <button className="btn btn-primary btn-sm stock-add" onClick={() => open(setForm, emptyForm)}>
             + Tambah Bahan Potong
           </button>
         </div>

@@ -307,6 +307,13 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
   };
 
   // Filter logic for PO list
+  // Label status dengan bahasa sehari-hari
+  const statusText = (status) => {
+    if (status === 'REQUESTED' || status === 'CONFIRMED') return 'Belum Dikirim';
+    if (status === 'PARTIALLY_DELIVERED') return 'Dikirim Sebagian';
+    return getHumanStatusLabel(status);
+  };
+
   const filteredOrders = orders.filter((ord) => {
     let matchStatus = true;
     if (statusFilter === 'CONFIRMED') {
@@ -347,8 +354,8 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button className="btn btn-secondary btn-sm" onClick={fetchOrders} title="Muat ulang data">
+          <div className="orders-actions">
+            <button className="btn btn-secondary btn-sm btn-icon" aria-label="Muat ulang" onClick={fetchOrders} title="Muat ulang data">
               <RotateCcw size={15} />
             </button>
             <button className="btn btn-primary btn-sm" onClick={() => onNavigate('order-request')}>
@@ -359,6 +366,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
         </div>
 
         {/* MAIN VIEW SWITCHER: PER PO VS REKAP PER JENIS PRODUK */}
+        {isOwner && (
         <div className="order-view-switcher">
           <button
             className={`btn btn-sm order-view-switcher-btn ${mainTab === 'orders' ? 'btn-primary' : 'btn-secondary'}`}
@@ -366,7 +374,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           >
             <ShoppingBag size={15} style={{ flexShrink: 0 }} />
             <span className="desktop-text">Faktur / PO Pesanan ({orders.length})</span>
-            <span className="mobile-text">Faktur PO ({orders.length})</span>
+            <span className="mobile-text">Pesanan ({orders.length})</span>
           </button>
 
           <button
@@ -376,9 +384,10 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           >
             <Package size={15} style={{ flexShrink: 0 }} />
             <span className="desktop-text">Rekap Total per Jenis Produk ({productsSummary.length} Aktif)</span>
-            <span className="mobile-text">Rekap Produk ({productsSummary.length})</span>
+            <span className="mobile-text">Rekap Barang ({productsSummary.length})</span>
           </button>
         </div>
+        )}
 
         {/* TAB 1: DAFTAR PER FAKTUR / PO PESANAN */}
         {mainTab === 'orders' && (
@@ -410,8 +419,8 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           >
             {[
               { key: 'ALL', label: 'Semua' },
-              { key: 'CONFIRMED', label: 'Terkonfirmasi' },
-              { key: 'PARTIALLY_DELIVERED', label: 'Terkirim Sebagian' },
+              { key: 'CONFIRMED', label: 'Belum Selesai' },
+              { key: 'PARTIALLY_DELIVERED', label: 'Dikirim Sebagian' },
               { key: 'COMPLETED', label: 'Selesai' },
             ].map((tab) => (
               <button
@@ -431,7 +440,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
               type="text"
               className="form-input"
               style={{ paddingLeft: '36px', height: '38px', fontSize: '0.85rem' }}
-              placeholder="Cari No. Order / Lembaga..."
+              placeholder={isOwner ? 'Cari nama sekolah atau nomor PO' : 'Cari nomor PO'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -517,7 +526,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
                           <td>
                             <span className={`badge badge-${ord.status}`}>
                               <span className="badge-dot"></span>
-                              {getHumanStatusLabel(ord.status)}
+                              {statusText(ord.status)}
                             </span>
                           </td>
                           <td className="text-center">
@@ -566,92 +575,65 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
                 const totalShipped = ord.total_shipped_pcs || 0;
                 const totalRemaining = ord.total_remaining_pcs !== undefined ? ord.total_remaining_pcs : Math.max(0, totalPcs - totalShipped);
 
+                const items = ord.items || [];
+                const canShip = isOwner && totalRemaining > 0 && ord.status !== 'CANCELLED' && ord.status !== 'COMPLETED';
+                const date = new Date(ord.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
                 return (
-                  <div key={ord.id} className="mobile-data-card">
-                    {/* Header: Order Number & Status */}
-                    <div className="mobile-data-card-header">
+                  <div key={ord.id} className="order-card">
+                    <div className="order-card-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="mobile-data-card-title">{isOwner ? ord.customer_name : ord.order_number}</div>
+                        <div className="mobile-data-card-sub">{isOwner ? `${ord.order_number} · ${date}` : `Dipesan ${date}`}</div>
+                      </div>
+                      <span className={`badge badge-${ord.status}`}>{statusText(ord.status)}</span>
+                    </div>
+
+                    <ul className="order-card-items">
+                      {items.slice(0, 3).map((it) => (
+                        <li key={it.id}>
+                          <span>{it.product_name}{it.size_code ? ` (${it.size_code})` : ''}</span>
+                          <b>{it.quantity} pcs</b>
+                        </li>
+                      ))}
+                      {items.length > 3 && <li className="order-card-more">+{items.length - 3} barang lainnya</li>}
+                    </ul>
+
+                    {ord.status !== 'CANCELLED' && (
                       <div>
-                        <div className="mobile-data-card-code">{ord.order_number}</div>
-                        <div className="mobile-data-card-title">{ord.customer_name}</div>
-                        {ord.customer_phone && (
-                          <div className="mobile-data-card-sub">{ord.customer_phone}</div>
-                        )}
+                        <div className="order-card-bar">
+                          <span style={{ width: `${totalPcs ? Math.min(100, (totalShipped / totalPcs) * 100) : 0}%` }} />
+                        </div>
+                        <div className="order-card-progress">
+                          {totalShipped === 0
+                            ? `Belum dikirim · total ${totalPcs} pcs`
+                            : totalRemaining > 0
+                              ? `Terkirim ${totalShipped} dari ${totalPcs} pcs · sisa ${totalRemaining}`
+                              : `Semua ${totalPcs} pcs sudah terkirim`}
+                        </div>
                       </div>
-                      <span className={`badge badge-${ord.status}`}>
-                        <span className="badge-dot"></span>
-                        {getHumanStatusLabel(ord.status)}
-                      </span>
+                    )}
+
+                    <div className="order-card-total">
+                      <span>Total harga</span>
+                      <b className="font-mono">Rp {Number(ord.total_amount).toLocaleString('id-ID')}</b>
                     </div>
 
-                    {/* Key Metrics Grid */}
-                    <div className="mobile-data-card-grid">
-                      <div className="mobile-data-card-field">
-                        <span className="mobile-data-card-label">Tanggal Order</span>
-                        <span className="mobile-data-card-val" style={{ fontWeight: 600, fontSize: '0.825rem' }}>
-                          {new Date(ord.created_at).toLocaleDateString('id-ID', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </span>
-                      </div>
-                      <div className="mobile-data-card-field">
-                        <span className="mobile-data-card-label">Total Biaya PO</span>
-                        <span className="mobile-data-card-val font-mono" style={{ color: '#4f46e5' }}>
-                          Rp {Number(ord.total_amount).toLocaleString('id-ID')}
-                        </span>
-                      </div>
-                      <div className="mobile-data-card-field">
-                        <span className="mobile-data-card-label">Total Pesanan</span>
-                        <span className="mobile-data-card-val font-mono">{totalPcs} pcs</span>
-                      </div>
-                      <div className="mobile-data-card-field">
-                        <span className="mobile-data-card-label">Status Kirim</span>
-                        <span className="mobile-data-card-val font-mono">
-                          {totalShipped > 0 ? (
-                            <span>
-                              <span style={{ color: '#10b981' }}>{totalShipped}</span> / {totalPcs} pcs
-                              {totalRemaining > 0 && (
-                                <div style={{ fontSize: '0.7rem', color: '#d97706', fontWeight: 600 }}>
-                                  (Sisa: {totalRemaining} pcs)
-                                </div>
-                              )}
-                            </span>
-                          ) : (
-                            <span style={{ color: '#64748b', fontSize: '0.8rem' }}>Belum dikirim</span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Touch Friendly Action Buttons */}
-                    <div className="mobile-data-card-actions">
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => onViewOrder(ord)}
-                      >
+                    <div className="order-card-actions">
+                      {canShip && (
+                        <button className="btn btn-primary btn-sm order-card-ship" onClick={() => openShipmentModal(ord)}>
+                          <Send size={15} />
+                          <span>Kirim Barang</span>
+                        </button>
+                      )}
+                      <button className="btn btn-secondary btn-sm" onClick={() => onViewOrder(ord)}>
                         <Eye size={15} />
-                        <span>Detail & Alur</span>
+                        <span>Lihat Detail</span>
                       </button>
-                      <button
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => onViewReceipt(ord)}
-                      >
+                      <button className="btn btn-secondary btn-sm" onClick={() => onViewReceipt(ord)}>
                         <FileText size={15} />
                         <span>Bukti PO</span>
                       </button>
-
-                      {/* Kirim Sebagian button for Owner */}
-                      {isOwner && totalRemaining > 0 && ord.status !== 'CANCELLED' && ord.status !== 'COMPLETED' && (
-                        <button
-                          className="btn btn-primary btn-sm"
-                          style={{ background: '#4338ca', width: '100%', flexBasis: '100%' }}
-                          onClick={() => openShipmentModal(ord)}
-                        >
-                          <Send size={14} />
-                          <span>Kirim Sebagian (Faktur)</span>
-                        </button>
-                      )}
                     </div>
                   </div>
                 );

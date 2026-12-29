@@ -15,7 +15,7 @@ export default function Navbar({ currentView }) {
           ? { title: 'Buat Pesanan', desc: 'Formulir order seragam baru' }
           : { title: 'Buat PO Customer', desc: 'Pesanan atas nama customer' };
       case 'orders':
-        return { title: 'Kelola Pesanan', desc: 'Pantau status dan riwayat order' };
+        return { title: user?.role === 'CUSTOMER' ? 'Pesanan Saya' : 'Kelola Pesanan', desc: 'Pantau status dan riwayat order' };
       case 'products':
         return { title: 'Master Produk', desc: 'Katalog seragam, variasi size, dan harga' };
       case 'inventory':
@@ -78,7 +78,7 @@ export default function Navbar({ currentView }) {
               }}
               title="Sistem Terhubung & Online"
             />
-            <span style={{ fontWeight: 600, color: '#334155' }}>{user.name}</span>
+            <span className="navbar-user" style={{ fontWeight: 600, color: '#334155' }}>{user.name}</span>
             <span
               className="badge"
               style={{

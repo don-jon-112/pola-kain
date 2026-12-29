@@ -161,7 +161,7 @@ export default function ProductsView() {
     setError('');
 
     if (!name || !name.trim()) {
-      setError('Nama produk wajib diisi');
+      setError('Nama produk belum diisi.');
       return;
     }
 
@@ -182,16 +182,16 @@ export default function ProductsView() {
         : [];
 
       if (hasSize && parsedSizes.length === 0) {
-        throw new Error('Produk dengan multi-ukuran wajib memiliki minimal 1 ukuran beserta harganya.');
+        throw new Error('Isi minimal 1 ukuran dan harganya.');
       }
 
       if (hasSize) {
         const invalidPrice = parsedSizes.find((s) => !s.price || s.price <= 0);
         if (invalidPrice) {
-          throw new Error(`Harga untuk ukuran ${invalidPrice.size_code} wajib diisi dengan benar.`);
+          throw new Error(`Harga ukuran ${invalidPrice.size_code} belum diisi.`);
         }
       } else if (!singlePrice || Number(singlePrice) <= 0) {
-        throw new Error('Harga jual produk wajib diisi.');
+        throw new Error('Harga jual belum diisi.');
       }
 
       const effectivePrice = hasSize && parsedSizes.length > 0 ? parsedSizes[0].price : Number(singlePrice);
@@ -606,7 +606,7 @@ export default function ProductsView() {
           <div className="modal-content">
             <div className="modal-header">
               <div className="modal-title">
-                {editingProduct ? 'Edit Master Produk' : 'Tambah Produk Baru'}
+                {editingProduct ? 'Edit Produk' : 'Tambah Produk'}
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setShowModal(false)}>
                 <X size={16} />
@@ -632,11 +632,11 @@ export default function ProductsView() {
                 )}
 
                 <div className="form-group">
-                  <label className="form-label">Nama Produk Seragam</label>
+                  <label className="form-label">Nama Produk</label>
                   <input
                     type="text"
                     className="form-input"
-                    placeholder="Contoh: Kemeja Batik TK/SD Lengan Panjang"
+                    placeholder="Contoh: Kemeja Batik SD"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -645,7 +645,7 @@ export default function ProductsView() {
 
                 <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div className="form-group">
-                    <label className="form-label">Kode Produk (SKU)</label>
+                    <label className="form-label">Kode (boleh kosong)</label>
                     <input
                       type="text"
                       className="form-input"
@@ -677,13 +677,13 @@ export default function ProductsView() {
                   <input type="number" min="0" step="1" className="form-input" required value={wage}
                     placeholder="Contoh: 9000" onChange={(e) => setWage(e.target.value)} />
                   <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                    Dipakai untuk menghitung slip gaji pekerja di menu Produksi.
+                    Yang dibayarkan ke penjahit untuk 1 pcs.
                   </div>
                 </div>
 
                 {!hasSize && (
                   <div className="form-group">
-                    <label className="form-label">Harga Jual ke Customer (Rp)</label>
+                    <label className="form-label">Harga Jual (Rp)</label>
                     <input
                       type="number"
                       min="0"
@@ -702,9 +702,6 @@ export default function ProductsView() {
                       onChange={(e) => setSinglePrice(e.target.value)}
                       required
                     />
-                    <div className="form-help">
-                      Harga jual untuk produk yang tidak memiliki variasi ukuran.
-                    </div>
                   </div>
                 )}
 
@@ -716,7 +713,7 @@ export default function ProductsView() {
                       onChange={(e) => setHasSize(e.target.checked)}
                       style={{ width: '18px', height: '18px', accentColor: '#4f46e5' }}
                     />
-                    <span>Produk memiliki variasi ukuran</span>
+                    <span>Punya beberapa ukuran</span>
                   </label>
 
                   {hasSize && (
@@ -725,7 +722,7 @@ export default function ProductsView() {
                       <div style={{ marginBottom: '10px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                           <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
-                            Daftar Ukuran & Harga Jual ({sizesList.length} varian):
+                            Ukuran & Harga ({sizesList.length})
                           </span>
                           <button
                             type="button"
@@ -740,16 +737,16 @@ export default function ProductsView() {
 
                         {sizesList.length === 0 ? (
                           <div style={{ padding: '24px 16px', background: '#ffffff', borderRadius: '8px', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem', border: '1px dashed #cbd5e1' }}>
-                            Ukuran saat ini masih kosong. Klik tombol <strong>'Tambah Ukuran'</strong> di atas untuk menambahkan ukuran & harganya.
+                            Belum ada ukuran. Tekan <strong>Tambah Ukuran</strong>.
                           </div>
                         ) : (
                           <div className="size-table-wrap" style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff' }}>
                             <table className="table size-table" style={{ margin: 0, fontSize: '0.85rem' }}>
                               <thead style={{ background: '#f8fafc', position: 'sticky', top: 0 }}>
                                 <tr>
-                                  <th style={{ padding: '8px 10px' }}>Kode Ukuran</th>
-                                  <th style={{ padding: '8px 10px' }}>Nama Label</th>
-                                  <th style={{ padding: '8px 10px', width: '160px' }}>Harga Jual (Rp)</th>
+                                  <th style={{ padding: '8px 10px' }}>Ukuran</th>
+                                  <th style={{ padding: '8px 10px' }}>Nama Tampil</th>
+                                  <th style={{ padding: '8px 10px', width: '160px' }}>Harga (Rp)</th>
                                   <th style={{ padding: '8px 10px', width: '45px', textAlign: 'center' }}></th>
                                 </tr>
                               </thead>
@@ -761,7 +758,7 @@ export default function ProductsView() {
                                         type="text"
                                         className="form-input"
                                         style={{ height: '34px', fontSize: '0.85rem', fontWeight: 600 }}
-                                        placeholder="Misal: 31 atau XL"
+                                        placeholder="Ukuran, mis. XL"
                                         value={sz.size_code}
                                         onChange={(e) => handleSizeItemChange(idx, 'size_code', e.target.value)}
                                         required
@@ -791,7 +788,7 @@ export default function ProductsView() {
                                           color: '#0f172a',
                                           letterSpacing: '0.02em',
                                         }}
-                                        placeholder="Masukkan harga"
+                                        placeholder="Harga jual (Rp)"
                                         value={sz.price}
                                         onChange={(e) => handleSizeItemChange(idx, 'price', e.target.value)}
                                         required
@@ -814,16 +811,13 @@ export default function ProductsView() {
                             </table>
                           </div>
                         )}
-                        <div className="form-help" style={{ marginTop: '6px' }}>
-                          💡 Harga ditentukan langsung pada masing-masing ukuran produk.
-                        </div>
                       </div>
                     </div>
                   )}
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Deskripsi & Spesifikasi Bahan</label>
+                  <label className="form-label">Keterangan (boleh kosong)</label>
                   <textarea
                     className="form-input"
                     rows={5}
@@ -836,7 +830,7 @@ export default function ProductsView() {
                       fontFamily: 'inherit',
                       fontSize: '0.85rem',
                     }}
-                    placeholder="Contoh: Bahan TC Oxford tebal adem, kancing kuat, jahitan rapi."
+                    placeholder="Contoh: Bahan Oxford, jahitan rapi"
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                   ></textarea>
@@ -848,7 +842,7 @@ export default function ProductsView() {
                   Batal
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? 'Menyimpan...' : 'Simpan Produk'}
+                  {submitting ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
             </form>

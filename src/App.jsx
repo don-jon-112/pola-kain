@@ -162,6 +162,7 @@ function MainApp() {
         <OrderDetailModal
           order={activeDetailOrder}
           onClose={() => setActiveDetailOrder(null)}
+          onRefresh={(full) => setActiveDetailOrder((current) => (current?.id === full.id ? full : current))}
           onStatusUpdate={handleStatusUpdate}
           onViewReceipt={(ord) => {
             setActiveReceiptOrder(ord);

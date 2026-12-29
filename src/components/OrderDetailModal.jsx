@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Clock, CheckCircle2, AlertCircle, Printer, Truck, FileText, ArrowRight, Send } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import usePolling from '../hooks/usePolling';
 
 export const getHumanStatusLabel = (status) => {
   switch (status) {
@@ -32,8 +33,17 @@ export default function OrderDetailModal({
   onViewReceipt,
   onOpenPartialShipment,
   onViewDeliveryInvoice,
+  onRefresh,
 }) {
   const { user } = useAuth();
+
+  usePolling(async () => {
+    if (!order) return true;
+    const res = await fetch(`/api/orders/${order.id}`);
+    if (!res.ok) return false;
+    onRefresh?.(await res.json());
+    return true;
+  });
 
   if (!order) return null;
 

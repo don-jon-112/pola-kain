@@ -8,20 +8,23 @@ import {
   Search,
   RotateCcw,
 } from 'lucide-react';
+import usePolling from '../hooks/usePolling';
 
 export default function DeliveryView({ onViewDeliveryInvoice }) {
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchDeliveries = async () => {
+  const fetchDeliveries = async ({ silent } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await fetch('/api/deliveries');
+      if (silent && !res.ok) return false;
       const data = await res.json();
       setDeliveries(data);
     } catch (err) {
       console.error(err);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -30,6 +33,8 @@ export default function DeliveryView({ onViewDeliveryInvoice }) {
   useEffect(() => {
     fetchDeliveries();
   }, []);
+
+  usePolling(fetchDeliveries);
 
   const handleMarkDelivered = async (deliveryId) => {
     if (!window.confirm('Tandai faktur pengiriman ini telah sampai & DITERIMA oleh customer?')) return;

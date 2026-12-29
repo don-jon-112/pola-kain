@@ -1531,6 +1531,15 @@ button, input, select, textarea {
 @media (max-width: 600px) {
   .page-heading { display: none; }
 
+  .head-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+  .head-actions .btn { white-space: normal; padding: 6px 8px; line-height: 1.2; }
+
+  /* Baris produk di form slip gaji: dua kolom */
+  .prod-row { grid-template-columns: 1fr 1fr !important; }
+  .prod-row > div { min-width: 0; }
+  .prod-row > div:first-child { grid-column: 1 / -1; }
+  .prod-row > div:last-child { padding-top: 0 !important; justify-self: end; }
+
   .card { padding: 12px; }
 
   .seg-tabs {
@@ -1577,6 +1586,8 @@ button, input, select, textarea {
   }
   .table-stack td[data-label=""] { flex: 0 0 auto; }
 }
+
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* Cetak slip gaji: sembunyikan halaman di belakangnya */
 @media print {

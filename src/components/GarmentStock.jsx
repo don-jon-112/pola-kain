@@ -14,6 +14,7 @@ export default function GarmentStock() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState('');
 
   const load = async () => {
     try {
@@ -52,6 +53,10 @@ export default function GarmentStock() {
     }
   };
 
+  // Pencarian aktif mulai 3 huruf
+  const query = search.trim().toLowerCase();
+  const shown = query.length >= 3 ? stock.filter((s) => label(s).toLowerCase().includes(query)) : stock;
+
   const number = (key, text) => (
     <div className="form-group" style={{ flex: '1 1 180px' }}>
       <label className="form-label">{text}</label>
@@ -64,15 +69,20 @@ export default function GarmentStock() {
     <>
       {message && <div className="alert-banner alert-warning">{message}</div>}
       <div className="card">
-        <div style={{ ...row, justifyContent: 'flex-end', marginBottom: '12px' }}>
+        <div style={{ ...row, justifyContent: 'space-between', marginBottom: '12px' }}>
+          <div style={{ flex: '1 1 220px', maxWidth: '360px' }}>
+            <input className="form-input" type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari seragam (min. 3 huruf)" aria-label="Cari stok" />
+            {query.length > 0 && query.length < 3 && <div className="form-help">Ketik minimal 3 huruf.</div>}
+          </div>
           <button className="btn btn-primary btn-sm" onClick={() => open(setForm, emptyForm)}>
             + Tambah Bahan Potong
           </button>
         </div>
         <Table
-          empty="Belum ada stok. Tambahkan bahan potong dulu."
+          empty={stock.length ? 'Tidak ada stok yang cocok.' : 'Belum ada stok. Tambahkan bahan potong dulu.'}
           head={['Seragam', 'Bahan Potong', 'Seragam Jadi', 'Edit']}
-          rows={stock.map((s) => [s.id, [
+          rows={shown.map((s) => [s.id, [
             label(s),
             `${s.cut_qty} pcs`,
             `${s.finished_qty} pcs`,

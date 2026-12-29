@@ -35,7 +35,7 @@ export default function PayrollView() {
   const [empPhone, setEmpPhone] = useState('');
   const [empPosition, setEmpPosition] = useState('Penjahit Utama');
   const [empSalaryType, setEmpSalaryType] = useState('PIECE_RATE');
-  const [empBaseRate, setEmpBaseRate] = useState(12000);
+  const [empBaseRate, setEmpBaseRate] = useState(0);
 
   // New Payroll Form
   const [selectedEmpId, setSelectedEmpId] = useState('');
@@ -88,7 +88,7 @@ export default function PayrollView() {
           phone: empPhone,
           position: empPosition,
           salary_type: empSalaryType,
-          base_rate: Number(empBaseRate),
+          base_rate: empSalaryType === 'PIECE_RATE' ? 0 : Number(empBaseRate),
         }),
       });
       if (res.ok) {
@@ -257,7 +257,7 @@ export default function PayrollView() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="head-actions">
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => setShowEmployeeModal(true)}
@@ -282,6 +282,7 @@ export default function PayrollView() {
 
         {/* Tab Switcher */}
         <div
+          className="seg-tabs"
           style={{
             display: 'flex',
             gap: '8px',
@@ -295,14 +296,14 @@ export default function PayrollView() {
             onClick={() => setActiveTab('payrolls')}
           >
             <FileText size={15} />
-            <span>Riwayat Slip Gaji ({payrolls.length})</span>
+            <span><span className="desktop-text">Riwayat </span>Slip Gaji ({payrolls.length})</span>
           </button>
           <button
             className={`btn btn-sm ${activeTab === 'employees' ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => setActiveTab('employees')}
           >
             <Users size={15} />
-            <span>Master Data Pekerja ({employees.length})</span>
+            <span><span className="desktop-text">Master Data </span>Pekerja ({employees.length})</span>
           </button>
         </div>
 
@@ -339,7 +340,7 @@ export default function PayrollView() {
                         <td>
                           {prl.salary_type === 'PIECE_RATE' ? (
                             <span className="badge" style={{ background: '#e0e7ff', color: '#4338ca', fontSize: '0.75rem' }}>
-                              🧵 Borongan ({prl.total_pieces || 0} pcs)
+                              Borongan ({prl.total_pieces || 0} pcs)
                             </span>
                           ) : (
                             <span className="badge" style={{ background: '#f1f5f9', color: '#475569', fontSize: '0.75rem' }}>
@@ -411,7 +412,7 @@ export default function PayrollView() {
                       {prl.salary_type === 'PIECE_RATE' && (
                         <div style={{ marginTop: '4px' }}>
                           <span className="badge" style={{ background: '#e0e7ff', color: '#4338ca', fontSize: '0.72rem' }}>
-                            🧵 Borongan ({prl.total_pieces || 0} pcs)
+                            Borongan ({prl.total_pieces || 0} pcs)
                           </span>
                         </div>
                       )}
@@ -510,7 +511,7 @@ export default function PayrollView() {
                         <td>
                           {emp.salary_type === 'PIECE_RATE' ? (
                             <span className="badge" style={{ background: '#e0e7ff', color: '#4338ca' }}>
-                              🧵 Borongan (Per Pcs)
+                              Borongan (Per Pcs)
                             </span>
                           ) : (
                             <span className="badge" style={{ background: '#f1f5f9', color: '#475569' }}>
@@ -550,7 +551,7 @@ export default function PayrollView() {
                     <div className="mobile-data-card-field">
                       <span className="mobile-data-card-label">Sistem Upah</span>
                       <span className="mobile-data-card-val" style={{ fontSize: '0.85rem' }}>
-                        {emp.salary_type === 'PIECE_RATE' ? '🧵 Borongan (Per Pcs)' : emp.salary_type}
+                        {emp.salary_type === 'PIECE_RATE' ? 'Borongan (Per Pcs)' : emp.salary_type}
                       </span>
                     </div>
                     <div className="mobile-data-card-field">
@@ -605,7 +606,7 @@ export default function PayrollView() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div className="form-group">
                     <label className="form-label">Posisi / Bagian</label>
                     <select
@@ -633,7 +634,7 @@ export default function PayrollView() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div className="form-group">
                     <label className="form-label">Sistem Penggajian</label>
                     <select
@@ -641,25 +642,25 @@ export default function PayrollView() {
                       value={empSalaryType}
                       onChange={(e) => setEmpSalaryType(e.target.value)}
                     >
-                      <option value="PIECE_RATE">🧵 Borongan (Per Pcs Produk Selesai)</option>
+                      <option value="PIECE_RATE">Borongan (Per Pcs Produk Selesai)</option>
                       <option value="MONTHLY">Bulanan Tetap (MONTHLY)</option>
                       <option value="DAILY">Harian (DAILY)</option>
                     </select>
                   </div>
 
-                  <div className="form-group">
-                    <label className="form-label">
-                      {empSalaryType === 'PIECE_RATE' ? 'Estimasi Upah Jahit / Pcs (Rp)' : 'Tarif Upah Pokok (Rp)'}
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      className="form-input font-mono"
-                      value={empBaseRate}
-                      onChange={(e) => setEmpBaseRate(e.target.value)}
-                      required
-                    />
-                  </div>
+                  {empSalaryType !== 'PIECE_RATE' && (
+                    <div className="form-group">
+                      <label className="form-label">Tarif Upah Pokok (Rp)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-input font-mono"
+                        value={empBaseRate || ''}
+                        onChange={(e) => setEmpBaseRate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -689,7 +690,7 @@ export default function PayrollView() {
 
             <form onSubmit={handleCreatePayroll}>
               <div className="modal-body">
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
                   <div className="form-group">
                     <label className="form-label">Pilih Pekerja</label>
                     <select
@@ -741,7 +742,7 @@ export default function PayrollView() {
                       }
                     }}
                   >
-                    <option value="PIECE_RATE">🧵 Borongan (Berdasarkan Jumlah Produk Jadi)</option>
+                    <option value="PIECE_RATE">Borongan (Berdasarkan Jumlah Produk Jadi)</option>
                     <option value="MONTHLY">Bulanan Tetap (Nominal Pokok)</option>
                     <option value="DAILY">Harian</option>
                   </select>
@@ -800,6 +801,7 @@ export default function PayrollView() {
                       {productionItems.map((item, idx) => (
                         <div
                           key={idx}
+                          className="prod-row"
                           style={{
                             display: 'grid',
                             gridTemplateColumns: 'minmax(130px, 1.8fr) 85px 110px 105px 34px',
@@ -920,7 +922,7 @@ export default function PayrollView() {
                   </div>
                 )}
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div className="form-group">
                     <label className="form-label">Uang Lembur (Rp)</label>
                     <input
@@ -944,7 +946,7 @@ export default function PayrollView() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                   <div className="form-group">
                     <label className="form-label">Potongan / Kasbon (Rp)</label>
                     <input

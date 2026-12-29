@@ -435,7 +435,7 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           </div>
 
           {/* Search Input */}
-          <div style={{ position: 'relative', width: '100%', maxWidth: '300px', flex: '1', minWidth: '180px' }}>
+          <div className="order-search" style={{ position: 'relative', width: '100%', maxWidth: '300px', flex: '1', minWidth: '180px' }}>
             <input
               type="text"
               className="form-input"

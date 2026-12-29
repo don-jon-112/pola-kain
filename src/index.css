@@ -1577,7 +1577,10 @@ button, input, select, textarea {
   .content-body .seg-tabs { padding: 0 !important; }
   .main-wrapper > .seg-tabs { padding: 12px 12px 0 !important; }
 
-  .chip-row { flex-wrap: wrap !important; overflow: visible !important; }
+  /* Filter pesanan: kisi 2 kolom sama lebar */
+  .chip-row { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; overflow: visible !important; padding-bottom: 0 !important; }
+  .chip-row .btn { justify-content: center; min-height: 40px; border-radius: var(--radius-md); }
+  .order-search { max-width: none !important; }
 
   .mobile-data-card { padding: 12px; gap: 8px; }
   .mobile-data-card-header { padding-bottom: 8px; }

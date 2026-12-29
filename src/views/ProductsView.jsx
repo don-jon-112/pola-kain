@@ -360,15 +360,15 @@ export default function ProductsView() {
             </p>
           </div>
 
-          <button className="btn btn-primary btn-sm" onClick={openCreateModal}>
+          <button className="btn btn-primary btn-sm product-add" onClick={openCreateModal}>
             <Plus size={16} />
             <span>Tambah Produk Baru</span>
           </button>
         </div>
 
         {/* Filter Tabs Kategori */}
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.825rem', fontWeight: 600, color: '#64748b', marginRight: '4px' }}>
+        <div className="category-filter" style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <span className="desktop-text" style={{ fontSize: '0.825rem', fontWeight: 600, color: '#64748b', marginRight: '4px' }}>
             Filter Kategori:
           </span>
           {['ALL', ...CATEGORIES].map((cat) => (
@@ -541,98 +541,59 @@ export default function ProductsView() {
                 </div>
               ) : (
                 filteredProducts.map((prod) => (
-                  <div key={prod.id} className="mobile-data-card" style={{ opacity: prod.active ? 1 : 0.65 }}>
-                  <div className="mobile-data-card-header">
-                    <div>
-                      <div className="mobile-data-card-code">{prod.code}</div>
-                      <div className="mobile-data-card-title">{prod.name}</div>
-                      <div className="mobile-data-card-sub">Kategori: <strong>{prod.category}</strong></div>
-                    </div>
-                    {prod.active ? (
-                      <span className="badge badge-COMPLETED">
-                        <CheckCircle2 size={12} />
-                        Aktif
-                      </span>
-                    ) : (
-                      <span className="badge badge-REJECTED">
-                        <XCircle size={12} />
-                        Nonaktif
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mobile-data-card-grid">
-                    <div className="mobile-data-card-field">
-                      <span className="mobile-data-card-label">Harga Satuan</span>
-                      <span className="mobile-data-card-val font-mono" style={{ color: '#4f46e5' }}>
-                        {getProductPriceDisplay(prod)}
-                      </span>
-                      {hasVariantPricing(prod) && (
-                        <div style={{ fontSize: '0.7rem', color: '#d97706', fontWeight: 600, marginTop: '2px' }}>
-                          Beda per ukuran
+                  <div key={prod.id} className={`product-card ${prod.active ? '' : 'is-inactive'}`}>
+                    <div className="product-card-head">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="mobile-data-card-title">{prod.name}</div>
+                        <div className="mobile-data-card-sub">
+                          <span className="font-mono">{prod.code}</span> · {prod.category}
                         </div>
-                      )}
+                      </div>
+                      {!prod.active && <span className="badge badge-REJECTED">Nonaktif</span>}
                     </div>
-                    <div className="mobile-data-card-field">
-                      <span className="mobile-data-card-label">Tipe Ukuran</span>
-                      <span className="mobile-data-card-val" style={{ fontSize: '0.8rem' }}>
-                        {prod.has_size ? 'Multi-Ukuran' : 'Satu Ukuran'}
-                      </span>
-                    </div>
-                  </div>
 
-                  {prod.has_size && (
-                    <div style={{ marginTop: '2px' }}>
-                      <span className="mobile-data-card-label" style={{ display: 'block', marginBottom: '4px' }}>
-                        Pilihan Ukuran:
-                      </span>
-                      <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                    <div className="product-card-price">
+                      <span className="font-mono">{getProductPriceDisplay(prod)}</span>
+                      <small>Upah jahit Rp {Number(prod.wage_per_piece || 0).toLocaleString('id-ID')}</small>
+                    </div>
+
+                    {prod.has_size && (
+                      <div className="size-chips">
                         {(prod.sizes || []).map((sz) => (
-                          <span
-                            key={sz.id || sz.size_code}
-                            style={{
-                              background: '#e0e7ff',
-                              color: '#3730a3',
-                              fontSize: '0.75rem',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              fontWeight: 700,
-                            }}
-                          >
+                          <span key={sz.id || sz.size_code} className="size-chip">
                             {sz.size_code}
+                            {hasVariantPricing(prod) && <small> {Number(sz.price || prod.price) / 1000}k</small>}
                           </span>
                         ))}
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="mobile-data-card-actions">
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => openEditModal(prod)}
-                    >
-                      <Edit2 size={14} />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      style={{ color: prod.active ? '#f59e0b' : '#10b981' }}
-                      onClick={() => handleToggleDeactivate(prod.id, prod.active)}
-                    >
-                      {prod.active ? <Power size={14} /> : <CheckCircle2 size={14} />}
-                      <span>{prod.active ? 'Nonaktif' : 'Aktifkan'}</span>
-                    </button>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      style={{ color: '#ef4444', borderColor: '#fecaca' }}
-                      onClick={() => setProductToDelete(prod)}
-                    >
-                      <Trash2 size={14} />
-                      <span>Hapus</span>
-                    </button>
+                    <div className="product-card-actions">
+                      <button className="btn btn-secondary btn-sm" onClick={() => openEditModal(prod)}>
+                        <Edit2 size={14} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        className="btn btn-secondary btn-sm btn-icon"
+                        style={{ color: prod.active ? '#f59e0b' : '#10b981' }}
+                        title={prod.active ? 'Nonaktifkan produk' : 'Aktifkan produk'}
+                        aria-label={`${prod.active ? 'Nonaktifkan' : 'Aktifkan'} ${prod.name}`}
+                        onClick={() => handleToggleDeactivate(prod.id, prod.active)}
+                      >
+                        {prod.active ? <Power size={16} /> : <CheckCircle2 size={16} />}
+                      </button>
+                      <button
+                        className="btn btn-secondary btn-sm btn-icon"
+                        style={{ color: '#ef4444', borderColor: '#fecaca' }}
+                        title="Hapus produk"
+                        aria-label={`Hapus ${prod.name}`}
+                        onClick={() => setProductToDelete(prod)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                ))
             )}
             </div>
           </>
@@ -682,7 +643,7 @@ export default function ProductsView() {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="grid-mobile-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div className="form-group">
                     <label className="form-label">Kode Produk (SKU)</label>
                     <input
@@ -782,8 +743,8 @@ export default function ProductsView() {
                             Ukuran saat ini masih kosong. Klik tombol <strong>'Tambah Ukuran'</strong> di atas untuk menambahkan ukuran & harganya.
                           </div>
                         ) : (
-                          <div style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff' }}>
-                            <table className="table" style={{ margin: 0, fontSize: '0.85rem' }}>
+                          <div className="size-table-wrap" style={{ maxHeight: '260px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff' }}>
+                            <table className="table size-table" style={{ margin: 0, fontSize: '0.85rem' }}>
                               <thead style={{ background: '#f8fafc', position: 'sticky', top: 0 }}>
                                 <tr>
                                   <th style={{ padding: '8px 10px' }}>Kode Ukuran</th>

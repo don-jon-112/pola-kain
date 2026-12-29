@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { hasProduction } from '../services/firebase';
 import { useAuth } from '../context/AuthContext';
+import usePolling from '../hooks/usePolling';
 import {
   ShoppingBag,
   Clock,
@@ -27,14 +28,17 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
   const role = user?.role;
 
-  const loadData = async () => {
+  const loadData = async ({ silent } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [statsRes, ordersRes, invRes] = await Promise.all([
         fetch('/api/dashboard/stats'),
         fetch(role === 'CUSTOMER' ? `/api/orders?customer_id=${user.customer_id}` : '/api/orders'),
         fetch('/api/inventory'),
       ]);
+
+      // Pembaruan otomatis yang gagal tidak menimpa data di layar
+      if (silent && !(statsRes.ok && ordersRes.ok)) return false;
 
       const [statsData, ordersData, invData] = await Promise.all([
         statsRes.json(),
@@ -44,9 +48,10 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
 
       setStats(statsData);
       setOrders(ordersData);
-      setLowStockItems(invData.filter((it) => it.is_low_stock));
+      if (Array.isArray(invData)) setLowStockItems(invData.filter((it) => it.is_low_stock));
     } catch (err) {
       console.error('Error fetching dashboard data:', err);
+      return false;
     } finally {
       setLoading(false);
     }
@@ -55,6 +60,8 @@ export default function DashboardView({ onNavigate, onViewOrder, onViewReceipt }
   useEffect(() => {
     loadData();
   }, [role, user]);
+
+  usePolling(loadData);
 
   // Aggregate active orders and WIP products for workshop owner
   const activeOrders = useMemo(() => {

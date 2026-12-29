@@ -21,6 +21,7 @@ import {
   Scissors,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import usePolling from '../hooks/usePolling';
 import { getHumanStatusLabel } from '../components/OrderDetailModal';
 import { db } from '../services/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -52,9 +53,10 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
   const role = user?.role;
   const isOwner = role === 'OWNER' || role === 'SUPER_ADMIN';
 
-  const fetchOrders = async () => {
+  // silent: pembaruan otomatis, tanpa indikator muat dan tanpa mengosongkan daftar saat gagal
+  const fetchOrders = async ({ silent } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       let list = [];
 
       // 1. Ambil dari Cloud Firestore terlebih dahulu jika terhubung
@@ -77,9 +79,12 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
           const data = await res.json();
           if (Array.isArray(data)) {
             list = data;
+          } else if (silent) {
+            return false;
           }
         } catch (apiErr) {
           console.warn('API fetch orders notice:', apiErr.message);
+          if (silent) return false;
         }
       }
 
@@ -100,6 +105,8 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
   useEffect(() => {
     fetchOrders();
   }, [role, user]);
+
+  usePolling(fetchOrders);
 
   // Active orders (in-progress, pending, or partially delivered)
   const activeOrders = useMemo(() => {

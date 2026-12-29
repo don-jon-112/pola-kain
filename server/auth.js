@@ -1,7 +1,7 @@
 // Sesi login dan hak akses API. Aktif hanya pada backend Postgres;
 // mode file JSON (pengembangan lokal) berperilaku seperti sebelumnya.
 import crypto from 'crypto';
-import { db, usePostgres } from './store.js';
+import { db, usePostgres, findUserById } from './store.js';
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -41,6 +41,7 @@ const CUSTOMER_ROUTES = [
   ['POST', /^\/orders$/],
   ['GET', /^\/dashboard\/stats$/],
   ['GET', /^\/inventory$/],
+  ['GET', /^\/changes$/],
   ['POST', /^\/auth\/change-password$/],
 ];
 
@@ -56,7 +57,7 @@ export async function authenticate(req, res, next) {
   if (!usePostgres || (req.method === 'POST' && req.path === '/auth/login')) return next();
 
   const payload = readToken((req.headers.authorization || '').replace(/^Bearer /, ''));
-  const user = payload && (await db.find('users', (u) => u.id === payload.uid));
+  const user = payload && (await findUserById(payload.uid));
   if (!user || !user.active || payload.pv !== passwordVersion(user)) {
     return res.status(401).json({ error: 'Sesi tidak valid. Silakan login kembali.' });
   }

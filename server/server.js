@@ -2,7 +2,7 @@ import './env.js';
 import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
-import { db, transaction, usePostgres } from './store.js';
+import { db, transaction, usePostgres, changeStamp } from './store.js';
 import { authenticate, createToken } from './auth.js';
 import { production, getStock, changeStock } from './production.js';
 
@@ -1287,6 +1287,12 @@ app.put('/api/payrolls/:id/status', async (req, res) => {
 // -----------------------------------------------------------------------------
 // DASHBOARD STATS
 // -----------------------------------------------------------------------------
+// Dipanggil tiap 15 detik oleh halaman yang terbuka
+app.get('/api/changes', async (req, res) => {
+  const customerId = req.user?.role === 'CUSTOMER' ? req.user.customer_id || 'none' : null;
+  res.json({ v: await changeStamp(customerId) });
+});
+
 app.get('/api/dashboard/stats', async (req, res) => {
   const isCustomer = req.user?.role === 'CUSTOMER';
   const orders = (await db.get('orders')).filter((o) => !isCustomer || o.customer_id === req.user.customer_id);

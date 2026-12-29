@@ -115,6 +115,28 @@ const jsonStore = Object.fromEntries(
 
 export const db = usePostgres ? postgresStore : jsonStore;
 
+export async function findUserById(id) {
+  if (!usePostgres) return db.find('users', (u) => u.id === id);
+  const { rows } = await query('select * from public.users where id = $1', [id]);
+  return rows[0];
+}
+
+// Sidik jari data pesanan untuk polling: dihitung di database, hanya 32 karakter yang dikirim keluar.
+export async function changeStamp(customerId = null) {
+  if (!usePostgres) return null;
+  const hash = (from) => `(select md5(coalesce(string_agg(t::text, '' order by t.id), '')) from ${from})`;
+  const mine = 'select id from public.orders where $1::text is null or customer_id = $1';
+  const parts = [
+    hash(`public.orders t where t.id in (${mine})`),
+    hash(`public.order_items t where t.order_id in (${mine})`),
+    hash(`public.deliveries t where t.order_id in (${mine})`),
+    hash('public.stock_items t where $1::text is null'),
+    hash('public.expenses t where $1::text is null'),
+  ];
+  const { rows } = await query(`select md5(${parts.join(' || ')}) as v`, [customerId]);
+  return rows[0].v;
+}
+
 // Satu transaksi per request. Request yang menulis diantrekan dengan advisory lock
 // supaya nomor pesanan, stok, dan sisa kirim tidak bentrok.
 // Commit dilakukan sebelum respons dikirim.

@@ -227,6 +227,11 @@ app.put('/api/users/:id/toggle-active', async (req, res) => {
   const user = await db.find('users', (u) => u.id === id);
   if (!user) return res.status(404).json({ error: 'User tidak ditemukan' });
 
+  // Akun Super Admin tidak boleh dimatikan, supaya sistem tidak kehilangan pengelolanya
+  if (user.role === 'SUPER_ADMIN' && user.active) {
+    return res.status(403).json({ error: 'Akun Super Admin tidak bisa dinonaktifkan' });
+  }
+
   const { password: _, ...safeUser } = await db.update('users', id, { active: !user.active });
   res.json(safeUser);
 });

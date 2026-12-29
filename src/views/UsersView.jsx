@@ -708,14 +708,16 @@ export default function UsersView() {
                             >
                               <span>Reset</span>
                             </button>
-                            <button
-                              className="btn btn-secondary btn-sm btn-icon"
-                              style={{ color: u.active ? '#ef4444' : '#10b981' }}
-                              title={u.active ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}
-                              onClick={() => handleToggleActive(u.id, u.active)}
-                            >
-                              {u.active ? <XCircle size={15} /> : <CheckCircle2 size={15} />}
-                            </button>
+                            {!(u.role === 'SUPER_ADMIN' && u.active) && (
+                              <button
+                                className="btn btn-secondary btn-sm btn-icon"
+                                style={{ color: u.active ? '#ef4444' : '#10b981' }}
+                                title={u.active ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}
+                                onClick={() => handleToggleActive(u.id, u.active)}
+                              >
+                                {u.active ? <XCircle size={15} /> : <CheckCircle2 size={15} />}
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -808,14 +810,16 @@ export default function UsersView() {
                     >
                       <span>Reset</span>
                     </button>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      style={{ color: u.active ? '#ef4444' : '#10b981' }}
-                      onClick={() => handleToggleActive(u.id, u.active)}
-                    >
-                      {u.active ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
-                      <span>{u.active ? 'Nonaktif' : 'Aktif'}</span>
-                    </button>
+                    {!(u.role === 'SUPER_ADMIN' && u.active) && (
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        style={{ color: u.active ? '#ef4444' : '#10b981' }}
+                        onClick={() => handleToggleActive(u.id, u.active)}
+                      >
+                        {u.active ? <XCircle size={14} /> : <CheckCircle2 size={14} />}
+                        <span>{u.active ? 'Nonaktif' : 'Aktif'}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

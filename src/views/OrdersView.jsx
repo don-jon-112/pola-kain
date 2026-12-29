@@ -351,13 +351,10 @@ export default function OrdersView({ onNavigate, onViewOrder, onViewReceipt, onV
             <button className="btn btn-secondary btn-sm" onClick={fetchOrders} title="Muat ulang data">
               <RotateCcw size={15} />
             </button>
-            {/* Hanya ditampilkan untuk customer */}
-            {role === 'CUSTOMER' && (
-              <button className="btn btn-primary btn-sm" onClick={() => onNavigate('order-request')}>
-                <PlusCircle size={15} />
-                <span>Buat Pesanan Baru</span>
-              </button>
-            )}
+            <button className="btn btn-primary btn-sm" onClick={() => onNavigate('order-request')}>
+              <PlusCircle size={15} />
+              <span>{isOwner ? 'Buat PO Customer' : 'Buat Pesanan Baru'}</span>
+            </button>
           </div>
         </div>
 

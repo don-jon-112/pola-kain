@@ -102,6 +102,13 @@ export default function Sidebar({ currentView, setCurrentView, mobileOpen, setMo
             <>
               <div className="nav-section-title">Operasional</div>
               <button
+                className={`nav-item ${currentView === 'order-request' ? 'active' : ''}`}
+                onClick={() => handleNavClick('order-request')}
+              >
+                <PlusCircle size={18} />
+                <span>Buat PO Customer</span>
+              </button>
+              <button
                 className={`nav-item ${currentView === 'orders' ? 'active' : ''}`}
                 onClick={() => handleNavClick('orders')}
               >

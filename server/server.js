@@ -627,8 +627,9 @@ app.post('/api/orders', async (req, res) => {
     id: generateId('osh'),
     order_id: newOrderId,
     status: 'REQUESTED',
-    notes: 'Pesanan diajukan oleh customer.',
-    updated_by_name: customer.name,
+    // Owner bisa membuatkan PO atas nama customer: riwayat mencatat siapa yang membuat
+    notes: req.user && req.user.role !== 'CUSTOMER' ? `Pesanan dibuatkan oleh ${req.user.name}.` : 'Pesanan diajukan oleh customer.',
+    updated_by_name: req.user?.name || customer.name,
     created_at: new Date().toISOString(),
   };
   await db.insert('order_status_histories', initialHistory);

@@ -12,6 +12,10 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [customerMessage, setCustomerMessage] = useState('');
+  // Owner membuatkan PO atas nama customer yang dipilih
+  const isStaff = user?.role !== 'CUSTOMER';
+  const [customers, setCustomers] = useState([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState('');
 
   // Rows of order items
   const [rows, setRows] = useState([
@@ -65,8 +69,23 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
     }
   };
 
+  const fetchCustomers = async () => {
+    let list = [];
+    try {
+      if (db) list = (await getDocs(collection(db, 'customers'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (list.length === 0) {
+        const data = await (await fetch('/api/customers')).json();
+        if (Array.isArray(data)) list = data;
+      }
+    } catch (err) {
+      console.warn('Fetch customers notice:', err.message);
+    }
+    setCustomers(list.sort((a, b) => String(a.name).localeCompare(String(b.name))));
+  };
+
   useEffect(() => {
     fetchProducts();
+    if (isStaff) fetchCustomers();
   }, []);
 
   const addRow = () => {
@@ -183,9 +202,9 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
     e.preventDefault();
     setError('');
 
-    const custId = user?.role === 'CUSTOMER' ? user.customer_id : 'cust_01';
+    const custId = isStaff ? selectedCustomerId : user.customer_id;
     if (!custId) {
-      setError('Customer profile tidak ditemukan. Pastikan akun terhubung dengan data customer.');
+      setError(isStaff ? 'Pilih customer terlebih dahulu.' : 'Customer profile tidak ditemukan. Pastikan akun terhubung dengan data customer.');
       return;
     }
 
@@ -258,7 +277,7 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
         id: newOrderId,
         order_number: orderNumber,
         customer_id: custId,
-        customer_name: customer?.name || user?.name || 'Customer',
+        customer_name: (isStaff ? customers.find((c) => c.id === custId)?.name : customer?.name) || user?.name || 'Customer',
         customer_message: customerMessage,
         created_by: user.name,
         status: 'REQUESTED',
@@ -270,7 +289,7 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
             id: `osh_${Date.now()}`,
             order_id: newOrderId,
             status: 'REQUESTED',
-            notes: customerMessage || 'Pesanan diajukan oleh customer.',
+            notes: customerMessage || (isStaff ? `Dibuatkan oleh ${user.name}.` : 'Pesanan diajukan oleh customer.'),
             updated_by_name: user.name,
             created_at: new Date().toISOString(),
           },
@@ -340,10 +359,25 @@ export default function CustomerOrderRequestView({ onOrderSubmitted, onCancel })
               Aturan: Ukuran yang sudah dipilih pada produk yang sama otomatis dinonaktifkan di baris berikutnya.
             </p>
           </div>
-          <span className="badge badge-CONFIRMED">
-            {customer?.name || user?.name || 'Customer'}
-          </span>
+          {!isStaff && (
+            <span className="badge badge-CONFIRMED">
+              {customer?.name || user?.name || 'Customer'}
+            </span>
+          )}
         </div>
+
+        {isStaff && (
+          <div className="form-group">
+            <label className="form-label">Customer / Lembaga Pemesan</label>
+            <select className="form-select" value={selectedCustomerId} onChange={(e) => setSelectedCustomerId(e.target.value)}>
+              <option value="">-- Pilih Customer --</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <div className="form-help">PO ini tercatat atas nama customer tersebut dan muncul di halaman pesanannya.</div>
+          </div>
+        )}
 
         {products.length === 0 && !loading && (
           <div

@@ -11,7 +11,9 @@ export default function Navbar({ currentView }) {
       case 'dashboard':
         return { title: 'Dashboard', desc: 'Ringkasan operasional dan analitik bisnis' };
       case 'order-request':
-        return { title: 'Buat Pesanan', desc: 'Formulir order seragam baru' };
+        return user?.role === 'CUSTOMER'
+          ? { title: 'Buat Pesanan', desc: 'Formulir order seragam baru' }
+          : { title: 'Buat PO Customer', desc: 'Pesanan atas nama customer' };
       case 'orders':
         return { title: 'Kelola Pesanan', desc: 'Pantau status dan riwayat order' };
       case 'products':
